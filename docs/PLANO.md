@@ -227,6 +227,14 @@ PDF "Conversion Rate Optimization.pdf" (3 itens) e relatório "Rodada 2" (23 pro
 - [x] 22.5 Telas: filtro de experimento do mapa só da página, chave editável no rascunho, nomes consistentes (Rollouts, Pop-ups), status coerente no relatório, insights no período escolhido, filtro de domínio na URL, amostragem com número, categoria padrão do OneTrust, mapa no celular com carrossel, /loja numa linha só
 - [x] 22.6 Pendências da fase e pedido do Rafa ("Nome, domínio e site; site tem que ter location: pt-br, en, es"): tela Sites (nome, domínio, URL, localização pt-BR/en/es), erro de criação leva ao cadastro, /loja numa linha (http/https), snippet no domínio próprio da CDN, tabelas no celular e texto "(saiu do site)" verificados
 
+### Fase 23 — "Rodada 4 · 23/11" (pedido: "QA Experimenta v3.odt", 2026-11-24)
+Relatório com 25 problemas (1 alto, 9 médios, 15 baixos), 10 pontos visuais, desempenho e pendências das rodadas anteriores.
+- [x] 23.1 API e regras: PATCH no CORS (Arquivar/Iniciar/Pausar da lista), erro real da ação, URL dividida igual ao controle, regex e seletor inválidos, meta duplicada, nome até 200, flag em rascunho com chave validada, categoria do consentimento obrigatória
+- [x] 23.2 Insights: gravação com carrossel visível, sessões de QA marcadas e fora da lista por padrão, mapa de movimento na largura em que foi gravado, formulários com nome legível
+- [x] 23.3 Editor e telas: busca sem acento, ordenação da lista, alteração de texto sem efeito descartada, Esc e foco, tempo da IA, português do log, nomes iguais no menu e no título
+- [x] 23.4 Acessibilidade e visual: rótulos, pular para o conteúdo, fontes >= 11 px, contraste, botões padronizados, barra do editor estável, aviso único no Painel, código sem corte, ações fixas na tabela, rótulos de seção
+- [x] 23.5 Desempenho: telas carregadas sob demanda; demo e integrações com o script no domínio da CDN
+
 ## Regras gerais
 - Código limpo, modular e tipado. Nada de dependências pesadas no snippet.
 - Se encontrar um caminho tecnicamente melhor que o descrito, registre a justificativa em docs/DECISOES.md e siga com ele. Se mudar a arquitetura de forma significativa, registre também em "Bloqueios / perguntas" para os humanos revisarem depois.

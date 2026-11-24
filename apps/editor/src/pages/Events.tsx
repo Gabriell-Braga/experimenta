@@ -80,7 +80,7 @@ function LiveStream() {
     <Card
       title={
         <span className="flex items-center gap-2">
-          <Radio size={15} className={live ? 'text-brand-500' : 'text-gray-400'} aria-hidden="true" />
+          <Radio size={15} className={live ? 'text-brand-500' : 'text-gray-500'} aria-hidden="true" />
           Ao vivo
         </span>
       }
@@ -93,7 +93,7 @@ function LiveStream() {
       pad={false}
     >
       {items && !items.length ? (
-        <p className="p-6 text-center text-sm text-gray-400">Nenhum evento recebido ainda.</p>
+        <p className="p-6 text-center text-sm text-gray-500">Nenhum evento recebido ainda.</p>
       ) : (
         <ul
           className="max-h-[420px] divide-y divide-gray-900/[0.05] overflow-y-auto"
@@ -101,7 +101,7 @@ function LiveStream() {
         >
           {(items ?? []).map((e) => (
             <li key={e.eventId} className="flex items-center gap-3 px-4 py-2 text-[13px]">
-              <span className="tabular w-14 shrink-0 font-mono text-[11px] text-gray-400">
+              <span className="tabular w-14 shrink-0 font-mono text-[11px] text-gray-500">
                 {new Date(e.ts).toLocaleTimeString('pt-BR', {
                   hour: '2-digit',
                   minute: '2-digit',
@@ -109,7 +109,7 @@ function LiveStream() {
                 })}
               </span>
               <span
-                className={`w-24 shrink-0 font-mono text-[10.5px] uppercase ${e.type === 'conversion' || e.type === 'event' ? 'text-brand-600' : 'text-gray-500'}`}
+                className={`w-24 shrink-0 font-mono text-[11px] uppercase ${e.type === 'conversion' || e.type === 'event' ? 'text-brand-600' : 'text-gray-500'}`}
               >
                 {TYPE_LABEL[e.type] ?? e.type}
               </span>
@@ -117,7 +117,7 @@ function LiveStream() {
                 {describe(e)}
               </span>
               <span
-                className="hidden shrink-0 font-mono text-[10.5px] text-gray-400 sm:inline"
+                className="hidden shrink-0 font-mono text-[11px] text-gray-500 sm:inline"
                 title={e.visitorId}
               >
                 {e.visitorId.slice(0, 8)}
@@ -143,7 +143,7 @@ export function EventsPage() {
     <>
       <PageHeader
         eyebrow="Dados"
-        title="Eventos e tráfego"
+        title="Eventos"
         description="Tudo o que o snippet coleta: páginas vistas, eventos customizados, identificações e conversões."
         actions={<Segmented label="Período" value={days} onChange={setDays} options={PERIODS} />}
       />

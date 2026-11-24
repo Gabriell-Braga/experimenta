@@ -163,7 +163,7 @@ export function Comments({ targetType, targetId, user, bare }: Props) {
                 {(c.userId === user.id || user.role === 'owner') && (
                   <button
                     onClick={() => remove(c)}
-                    className="ml-auto text-gray-400 hover:text-red-600"
+                    className="ml-auto text-gray-500 hover:text-red-600"
                     aria-label={`Excluir comentário de ${c.userName}`}
                     data-testid="comment-delete"
                   >
@@ -219,9 +219,9 @@ export function Comments({ targetType, targetId, user, bare }: Props) {
                 className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm ${i === active ? 'bg-brand-50 text-ink' : 'text-gray-700'}`}
                 data-testid="mention-option"
               >
-                <AtSign size={13} aria-hidden="true" className="text-gray-400" />
+                <AtSign size={13} aria-hidden="true" className="text-gray-500" />
                 <span className="truncate">{m.name}</span>
-                <span className="ml-auto truncate text-xs text-gray-400">{m.email}</span>
+                <span className="ml-auto truncate text-xs text-gray-500">{m.email}</span>
               </li>
             ))}
           </ul>

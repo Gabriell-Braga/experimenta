@@ -60,8 +60,8 @@ export function PredictivePage({ user }: { user: Me }) {
   return (
     <>
       <PageHeader
-        eyebrow="Insights · IA"
-        title="Analytics preditivo"
+        eyebrow="Insights"
+        title="Preditivo"
         description="Um modelo aprende com o histórico quem tende a fazer a meta. O score (0 a 1) é calculado no navegador a cada página e vira regra de audiência: ofereça ajuda a quem está quase comprando, desconto a quem não vai."
       />
       <div className="mt-6 grid gap-5 lg:grid-cols-[340px_1fr]">

@@ -56,7 +56,7 @@ function BigEditor({
       <div className="flex h-[85vh] w-[min(72rem,100%)] flex-col overflow-hidden rounded-lg bg-white shadow-2xl">
         <header className="flex items-center justify-between border-b border-gray-100 px-5 py-3">
           <h2 className="font-semibold">{title}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Fechar">
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-600" aria-label="Fechar">
             <X size={16} />
           </button>
         </header>

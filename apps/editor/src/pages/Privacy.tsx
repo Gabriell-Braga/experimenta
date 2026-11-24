@@ -47,13 +47,19 @@ export function ConsentCard({
   );
   const saved = list?.[0];
   const [form, setForm] = useState<Consent>(DEFAULT);
-  useEffect(() => setForm(saved?.data ?? DEFAULT), [saved]);
+  // Categoria vazia (salva antes de ela vir preenchida) mostra o padrão do CMP, que é o que já valia no site.
+  useEffect(() => {
+    const d = saved?.data ?? DEFAULT;
+    setForm({ ...d, category: d.category || CMPS[d.cmp].category });
+  }, [saved]);
   const set = (p: Partial<Consent>) => setForm((f) => ({ ...f, ...p }));
   const cmp = CMPS[form.cmp];
 
   const save = async () => {
     const parsed = ConsentSchema.safeParse(form);
     if (!parsed.success) return toast('error', parsed.error.issues[0]!.message);
+    if (form.required && form.cmp !== 'none' && !form.category.trim())
+      return toast('error', 'Informe a categoria exigida do banner de cookies.');
     try {
       const { id } = await entities.save('consent', {
         id: saved?.id,

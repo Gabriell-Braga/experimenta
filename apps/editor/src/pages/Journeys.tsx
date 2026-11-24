@@ -134,13 +134,13 @@ export function JourneysPage() {
                   <span className="tabular w-12 shrink-0 text-right font-mono text-xs text-ink">
                     {fmt.int(p.count)}
                   </span>
-                  <span className="tabular w-12 shrink-0 font-mono text-[11px] text-gray-400">
+                  <span className="tabular w-12 shrink-0 font-mono text-[11px] text-gray-500">
                     {fmt.pct(p.count / data.sessions, 0)}
                   </span>
                   <span className="flex min-w-0 flex-wrap items-center gap-1">
                     {p.steps.map((s, j) => (
                       <span key={j} className="flex items-center gap-1">
-                        {j > 0 && <ArrowRight size={12} className="text-gray-400" aria-hidden="true" />}
+                        {j > 0 && <ArrowRight size={12} className="text-gray-500" aria-hidden="true" />}
                         <PageChip page={s} onClick={() => setFocus(s)} />
                       </span>
                     ))}

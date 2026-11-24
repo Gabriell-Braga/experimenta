@@ -103,7 +103,7 @@ export function HeatmapsPage() {
                         <span className="block max-w-40 truncate font-medium text-ink sm:max-w-md group-hover:underline decoration-lime decoration-2 underline-offset-4">
                           {r.title || r.page.replace(/^https?:\/\/[^/]+/, '') || '/'}
                         </span>
-                        <span className="block max-w-40 truncate font-mono text-[11px] text-gray-400 sm:max-w-md">
+                        <span className="block max-w-40 truncate font-mono text-[11px] text-gray-500 sm:max-w-md">
                           {r.page.replace(/^https?:\/\//, '')}
                         </span>
                         <span className="mt-1.5 block h-1 rounded-full bg-gray-100">
@@ -121,7 +121,7 @@ export function HeatmapsPage() {
                       </td>
                       <td className="tabular px-4 py-3 text-right font-mono text-xs">{fmt.int(r.clicks)}</td>
                       <td className="tabular px-4 py-3 text-right font-mono text-xs">
-                        <span className={r.rage + r.dead ? 'text-signal' : 'text-gray-400'}>
+                        <span className={r.rage + r.dead ? 'text-signal' : 'text-gray-500'}>
                           {r.rage} / {r.dead}
                         </span>
                       </td>
@@ -210,7 +210,7 @@ export function DomainFilter({
             aria-pressed={on}
             title={on ? 'Esconder este domínio' : 'Mostrar este domínio'}
             onClick={() => onChange(on ? [...hidden, d] : hidden.filter((x) => x !== d))}
-            className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${on ? 'border-ink bg-ink text-white' : 'border-gray-900/15 bg-white text-gray-400 line-through'}`}
+            className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${on ? 'border-ink bg-ink text-white' : 'border-gray-900/15 bg-white text-gray-500 line-through'}`}
           >
             {d}
           </button>
@@ -248,6 +248,19 @@ export function HeatmapViewer({ url, days }: { url: string; days?: string | null
   const [record, setRecord] = useState<ExperimentRecord | null>(null);
   const [data, setData] = useState<HeatmapResult | null>(null);
   const [missing, setMissing] = useState(0);
+  // Movimento é uma fração da largura da tela do visitante: num site mais estreito que o gravado as manchas
+  // caíam fora do lugar (paravam no meio da página). No desktop o site abre na largura gravada, reduzido.
+  const stage = useRef<HTMLElement>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setBox({ w: e!.contentRect.width, h: e!.contentRect.height }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const wide = device === 'desktop' && data?.vw && box.w && data.vw > box.w ? data.vw : 0;
+  const scale = wide ? box.w / wide : 1;
   const siteOrigin = new URL(url).origin;
 
   useEffect(() => {
@@ -352,7 +365,7 @@ export function HeatmapViewer({ url, days }: { url: string; days?: string | null
               onClick={() => setDevice(d)}
               aria-pressed={device === d}
               title={label}
-              className={`rounded-[5px] px-2.5 py-1 ${device === d ? 'bg-white text-ink' : 'text-white/70 hover:text-white'}`}
+              className={`rounded-md px-2.5 py-1 ${device === d ? 'bg-white text-ink' : 'text-white/70 hover:text-white'}`}
             >
               <Icon size={15} aria-hidden="true" />
               <span className="sr-only">{label}</span>
@@ -361,7 +374,10 @@ export function HeatmapViewer({ url, days }: { url: string; days?: string | null
         </div>
       </header>
       <div className="flex min-h-0 flex-1">
-        <main className="grid-paper relative flex min-w-0 flex-1 justify-center overflow-auto bg-gray-100 p-3">
+        <main
+          ref={stage}
+          className={`grid-paper relative flex min-w-0 flex-1 bg-gray-100 p-3 ${wide ? 'overflow-hidden' : 'justify-center overflow-auto'}`}
+        >
           {!connected && (
             <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
               <span className="flex items-center gap-2 rounded-md bg-white px-4 py-3 text-sm text-gray-600 shadow-lg">
@@ -375,8 +391,18 @@ export function HeatmapViewer({ url, days }: { url: string; days?: string | null
               title="Site com mapa de calor"
               data-testid="site-frame"
               src={frameUrl(url, token)}
-              style={{ width: DEVICE_WIDTH[device] }}
-              className="h-full max-w-full rounded-md bg-white shadow-[0_10px_30px_-12px_rgb(22_24_29/0.35)] ring-1 ring-gray-900/10 transition-[width]"
+              style={
+                wide
+                  ? {
+                      width: wide,
+                      height: box.h / scale,
+                      transform: `scale(${scale})`,
+                      transformOrigin: '0 0',
+                      flexShrink: 0,
+                    }
+                  : { width: DEVICE_WIDTH[device] }
+              }
+              className={`${wide ? '' : 'h-full max-w-full transition-[width]'} rounded-md bg-white shadow-[0_10px_30px_-12px_rgb(22_24_29/0.35)] ring-1 ring-gray-900/10`}
             />
           )}
         </main>

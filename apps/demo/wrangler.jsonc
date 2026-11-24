@@ -1,4 +1,4 @@
-// Site demo na Cloudflare (só arquivos estáticos). Build com VITE_API_URL apontando para a API.
+// Site demo na Cloudflare (só arquivos estáticos). Build com VITE_CDN_URL apontando para a CDN.
 {
   "name": "abtest-demo",
   "compatibility_date": "2025-09-01",

@@ -2,7 +2,7 @@ import { FlagSchema, type Flag } from '@abtest/shared';
 import { Flag as FlagIcon, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { SdkSnippets } from '../components/SdkSnippets';
-import { API_URL, entities, type Entity, type Me, PENDING_TEXT, publish, publishedText } from '../api';
+import { CDN_URL, entities, type Entity, type Me, PENDING_TEXT, publish, publishedText } from '../api';
 import {
   Button,
   Card,
@@ -12,6 +12,7 @@ import {
   PageHeader,
   LoadingBlock,
   selectCls,
+  StatusBadge,
   useLoad,
   usePending,
   useToast,
@@ -69,30 +70,46 @@ function FlagEditor({
   const toast = useToast();
   const [f, setF] = useState<Flag>(FlagSchema.parse({ key: 'nova-flag' }));
   const [vars, setVars] = useState('{}');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'draft' | 'publish' | null>(null);
+  const [keyError, setKeyError] = useState('');
   useEffect(() => {
     if (!open) return;
+    setKeyError('');
     const v = initial?.data ?? { ...FlagSchema.parse({ key: 'x', rollout: 10 }), key: '' };
     setF(v);
     setVars(JSON.stringify(v.variables, null, 2));
   }, [open, initial]);
-  const save = async () => {
+  const checkKey = (key: string) => {
+    const r = FlagSchema.shape.key.safeParse(key);
+    const msg = key ? (r.error?.issues[0]?.message ?? '') : 'informe a chave';
+    setKeyError(msg && `Chave inválida: ${msg}.`);
+    return !msg;
+  };
+  // Já publicada não volta a rascunho (o SDK perderia a flag): para tirá-la do ar, desligue.
+  const canDraft = !initial || !!initial.data.draft;
+  const save = async (draft: boolean) => {
+    if (!checkKey(f.key)) return;
     let variables: Record<string, unknown>;
     try {
       variables = JSON.parse(vars || '{}') as Record<string, unknown>;
     } catch {
       return toast('error', 'Variáveis com JSON inválido.');
     }
-    setBusy(true);
+    setBusy(draft ? 'draft' : 'publish');
     try {
-      await entities.save('flag', { id: initial?.id, name: f.key, data: { ...f, variables } });
-      toast('success', publishedText(await publish(), 'Salva e publicada: o SDK recebe em até 1 min.'));
+      await entities.save('flag', { id: initial?.id, name: f.key, data: { ...f, variables, draft } });
+      toast(
+        'success',
+        draft
+          ? 'Rascunho salvo: o SDK só recebe a flag quando você publicar.'
+          : publishedText(await publish(), 'Salva e publicada: o SDK recebe em até 1 min.'),
+      );
       onSaved();
       onClose();
     } catch (e) {
       toast('error', (e as Error).message);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   return (
@@ -106,7 +123,23 @@ function FlagEditor({
           <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
-          <Button variant="primary" loading={busy} onClick={save} data-testid="flag-save">
+          {canDraft && (
+            <Button
+              loading={busy === 'draft'}
+              disabled={!!busy}
+              onClick={() => save(true)}
+              data-testid="flag-draft"
+            >
+              Salvar rascunho
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            loading={busy === 'publish'}
+            disabled={!!busy}
+            onClick={() => save(false)}
+            data-testid="flag-save"
+          >
             Salvar e publicar
           </Button>
         </>
@@ -117,12 +150,30 @@ function FlagEditor({
           <span className="label-mono mb-1 block">Chave (usada no código)</span>
           <input
             value={f.key}
-            onChange={(e) => setF({ ...f, key: e.target.value.toLowerCase() })}
+            onChange={(e) => {
+              const key = e.target.value.toLowerCase();
+              setF({ ...f, key });
+              if (key) checkKey(key);
+              else setKeyError('');
+            }}
+            maxLength={100}
+            aria-invalid={!!keyError}
+            aria-describedby={keyError ? 'flag-key-error' : undefined}
             placeholder="novo-checkout"
             className={`${inputCls} font-mono`}
             data-testid="flag-key"
             disabled={!!initial}
           />
+          {keyError && (
+            <span
+              id="flag-key-error"
+              role="alert"
+              className="mt-1 block text-xs text-red-600"
+              data-testid="flag-key-error"
+            >
+              {keyError}
+            </span>
+          )}
         </label>
         <label className="block">
           <span className="label-mono mb-1 block">Descrição</span>
@@ -161,6 +212,7 @@ function FlagEditor({
                   })
                 }
                 placeholder="plano"
+                aria-label="Atributo"
                 className={`${inputCls} py-1 font-mono text-xs`}
               />
               <select
@@ -171,6 +223,7 @@ function FlagEditor({
                     rules: f.rules.map((x, j) => (j === i ? { ...x, op: e.target.value as typeof r.op } : x)),
                   })
                 }
+                aria-label="Comparação"
                 className={`${selectCls} py-1`}
               >
                 {OPS.map(([k, l]) => (
@@ -188,11 +241,12 @@ function FlagEditor({
                   })
                 }
                 placeholder="pro"
+                aria-label="Valor"
                 className={`${inputCls} py-1 text-xs`}
               />
               <button
                 onClick={() => setF({ ...f, rules: f.rules.filter((_, j) => j !== i) })}
-                className="text-gray-400 hover:text-signal"
+                className="text-gray-500 hover:text-signal"
                 aria-label="Remover regra"
               >
                 <X size={14} />
@@ -233,7 +287,8 @@ export function FlagsPage({ user }: { user: Me }) {
   const patch = async (e: Entity<Flag>, p: Partial<Flag>) => {
     try {
       await entities.save('flag', { id: e.id, name: e.name, data: { ...e.data, ...p } });
-      if ('pending' in (await publish())) toast('info', PENDING_TEXT);
+      // Rascunho continua fora da publicação.
+      if (!e.data.draft && 'pending' in (await publish())) toast('info', PENDING_TEXT);
       load();
     } catch (err) {
       toast('error', (err as Error).message);
@@ -242,7 +297,7 @@ export function FlagsPage({ user }: { user: Me }) {
   return (
     <>
       <PageHeader
-        eyebrow="Testes · Server-side"
+        eyebrow="Testes"
         title="Feature flags"
         description="Ligue funcionalidades sem deploy, libere aos poucos (rollout) e só para quem você quiser. Avaliadas no seu backend pelo SDK, sem ida à rede por decisão."
         actions={
@@ -271,10 +326,13 @@ export function FlagsPage({ user }: { user: Me }) {
                   <Switch
                     on={e.data.enabled}
                     onChange={(enabled) => canEdit && patch(e, { enabled })}
-                    label={`Ligar ${e.data.key}`}
+                    label={e.data.key}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-mono text-sm font-medium text-ink">{e.data.key}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="truncate font-mono text-sm font-medium text-ink">{e.data.key}</span>
+                      {e.data.draft && <StatusBadge status="draft" />}
+                    </span>
                     <span className="block truncate text-xs text-gray-500">
                       {e.data.description || 'Sem descrição'}
                       {e.data.rules.length
@@ -282,31 +340,36 @@ export function FlagsPage({ user }: { user: Me }) {
                         : ''}
                     </span>
                   </span>
-                  <span className="flex w-36 items-center gap-2">
+                  <span className="hidden w-28 items-center gap-2 sm:flex">
                     <span className="h-1.5 flex-1 rounded-full bg-gray-100">
                       <span
                         className="block h-full rounded-full bg-brand-500"
                         style={{ width: `${e.data.rollout}%` }}
                       />
                     </span>
-                    <span className="tabular w-10 text-right font-mono text-xs">{e.data.rollout}%</span>
+                    <span className="tabular w-10 text-right text-xs">{e.data.rollout}%</span>
                   </span>
                   {canEdit && (
                     <span className="flex">
-                      <Button size="sm" variant="ghost" onClick={() => setEditing(e)} aria-label="Editar">
-                        <Pencil size={14} />
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setEditing(e)}
+                        aria-label={`Editar ${e.data.key}`}
+                      >
+                        <Pencil size={14} aria-hidden="true" /> Editar
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
-                        aria-label="Excluir"
+                        aria-label={`Excluir ${e.data.key}`}
                         onClick={async () => {
                           await entities.remove('flag', e.id);
                           await publish().catch(() => {});
                           load();
                         }}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={14} aria-hidden="true" /> Excluir
                       </Button>
                     </span>
                   )}
@@ -319,7 +382,7 @@ export function FlagsPage({ user }: { user: Me }) {
           <SdkSnippets
             input={{
               accountId: user.accountId,
-              cdnUrl: `${API_URL}/cdn`,
+              cdnUrl: `${CDN_URL}/cdn`,
               flag: list?.[0]?.data.key ?? 'novo-checkout',
               experiment: 'checkout-rapido',
               event: 'compra',

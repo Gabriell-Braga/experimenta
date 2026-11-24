@@ -15,7 +15,8 @@
   --color-gray-200: #e3ded3;
   --color-gray-300: #cfc8ba;
   --color-gray-400: #a49d8f;
-  --color-gray-500: #7a746a;
+  /* Texto secundário: >= 4,5:1 sobre branco, papel e gray-50. */
+  --color-gray-500: #6b655b;
   --color-gray-600: #5c5850;
   --color-gray-700: #423f39;
   --color-gray-800: #2b2925;
@@ -59,9 +60,9 @@ body {
     'SOFT' 50;
   letter-spacing: -0.02em;
 }
-/* Rótulos de seção: mono pequeno em caixa alta, como etiqueta de amostra. */
+/* Rótulos de seção em caixa alta. Sem monoespaçada: ela fica só para chaves, URLs, seletores e código. */
 .label-mono {
-  @apply font-mono text-[10.5px] font-medium tracking-[0.08em] text-gray-600 uppercase;
+  @apply text-[11px] font-medium tracking-[0.06em] text-gray-600 uppercase;
 }
 .tabular {
   font-variant-numeric: tabular-nums;

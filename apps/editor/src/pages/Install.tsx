@@ -10,7 +10,7 @@ export function CodeBlock({ code, testId }: { code: string; testId?: string }) {
   return (
     <div className="relative">
       <pre
-        className="overflow-x-auto rounded-md bg-ink p-4 pr-24 font-mono text-[12.5px] leading-relaxed text-[#e8e4da]"
+        className="rounded-md bg-ink p-4 pr-24 font-mono text-[12.5px] leading-relaxed break-words whitespace-pre-wrap text-[#e8e4da]"
         data-testid={testId}
       >
         {code}
@@ -84,7 +84,7 @@ export function InstallPage({ user }: { user: Me }) {
     <>
       <PageHeader
         eyebrow="Configurar"
-        title="Instalação do snippet"
+        title="Instalação"
         description="Um único script pequeno como primeiro item do <head>. Ele aplica os experimentos sem piscar, coleta os eventos e abre o editor visual quando você edita pelo app."
       />
       <div className="mt-6">

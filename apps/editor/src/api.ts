@@ -98,6 +98,8 @@ export const LIMIT_CPU =
   'Limite da versão de testes: esta consulta passou do tempo de processamento que o servidor gratuito permite. Não é erro do app nem dos seus dados. Tente um período menor (ex.: 7 dias) ou de novo em instantes.';
 export const LIMIT_DAILY =
   'Limite diário da versão de testes atingido no servidor gratuito (gravações no banco). Não é erro do app; volta a funcionar após 00:00 UTC (21:00 em Brasília).';
+export const noAnswer = (method: string) =>
+  `A API está no ar, mas não respondeu a esta ação (${method}). Recarregue a página para conferir se ela valeu; se repetir, avise o suporte.`;
 export const OFFLINE = 'Sem conexão com a API. Verifique sua internet e tente de novo.';
 export const isLimitMessage = (m: unknown) => m === LIMIT_CPU || m === LIMIT_DAILY;
 
@@ -106,12 +108,13 @@ export const isLimitMessage = (m: unknown) => m === LIMIT_CPU || m === LIMIT_DAI
  * 503 sem CORS, igual a uma queda de rede para o navegador. Sonda o /health (barato, `no-cors`): se a API responde,
  * a requisição foi derrubada pelo limite; se não, é rede/API fora do ar.
  */
-async function noResponse(): Promise<never> {
+async function noResponse(method: string): Promise<never> {
   const alive = await fetch(`${API_URL}/health`, { mode: 'no-cors', signal: AbortSignal.timeout(4000) }).then(
     () => true,
     () => false,
   );
-  throw new ApiError(alive ? 503 : 0, alive ? LIMIT_CPU : OFFLINE);
+  // Só consultas pesadas estouram a CPU: numa escrita o aviso de limite escondia o erro real (ex.: CORS).
+  throw new ApiError(alive ? 503 : 0, !alive ? OFFLINE : method === 'GET' ? LIMIT_CPU : noAnswer(method));
 }
 
 /** Sair: encerra a sessão na API (o token para de valer) e a API apaga o cookie. */
@@ -130,7 +133,9 @@ const send = (path: string, init: RequestInit = {}) => {
   const headers = new Headers(init.headers);
   for (const [k, v] of Object.entries(CSRF)) headers.set(k, v);
   if (init.body) headers.set('content-type', 'application/json');
-  return fetch(`${API_URL}${path}`, { ...init, headers, credentials: 'include' }).catch(noResponse);
+  return fetch(`${API_URL}${path}`, { ...init, headers, credentials: 'include' }).catch(() =>
+    noResponse(init.method ?? 'GET'),
+  );
 };
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -729,6 +734,8 @@ export interface RecordingRow {
   country?: string;
   region?: string;
   eventNames: string[];
+  /** Visita de QA ou de pré-visualização. */
+  qa?: boolean;
 }
 export const listRecordings = (p: Record<string, string | number | undefined>) =>
   query<RecordingRow[]>('/recordings', p);

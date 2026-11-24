@@ -29,7 +29,7 @@ import {
   type Me,
 } from './api';
 import { go, navigate } from './nav';
-import { Button, Modal, Spinner, useToast } from './ui';
+import { Button, Dialog, Modal, Spinner, useToast } from './ui';
 import { endExtensionSession, extCall, startExtensionSession } from './extension';
 import { AiPanel, takeIdeaSeed, type AiPreview, type IdeaSeed } from './components/AiPanel';
 import { ChangesPanel } from './components/ChangesPanel';
@@ -163,7 +163,10 @@ export function EditorView({ record, user }: Props) {
         setSelected(info);
         if (info) setTab('element');
       }),
-      c.peer.on('operation', ({ draft }) => {
+      c.peer.on('operation', ({ draft, original }) => {
+        // Texto editado de volta para o do site: desfaz a alteração em vez de gravar uma que não muda nada.
+        if (draft.type === 'setText' && draft.value.trim() === original?.trim())
+          return dispatch({ type: 'revertText', target: draft.target });
         dispatch({ type: 'addOperation', draft });
         if (selectorFragility(draft.target.selector) === 'high') setFragileWarning(draft.target.selector);
       }),
@@ -577,7 +580,7 @@ export function EditorView({ record, user }: Props) {
             const n = variation.operations.filter(onPage(state.experiment, p.id)).length;
             return (
               <Fragment key={p.id}>
-                {i > 0 && <ChevronRight size={14} className="text-gray-400" aria-hidden="true" />}
+                {i > 0 && <ChevronRight size={14} className="text-gray-500" aria-hidden="true" />}
                 <button
                   data-testid="funnel-page"
                   aria-current={page?.id === p.id ? 'page' : undefined}
@@ -684,7 +687,7 @@ export function EditorView({ record, user }: Props) {
                 <Spinner className="h-5 w-5 text-brand-500" />
                 <span>
                   Conectando ao site…
-                  <span className="block text-xs text-gray-400">
+                  <span className="block text-xs text-gray-500">
                     {state.url.replace(/^https?:[/][/]/, '')}
                   </span>
                 </span>
@@ -760,6 +763,9 @@ export function EditorView({ record, user }: Props) {
                   info={selected}
                   operations={ops}
                   onUpsert={(draft, coalesceKey) => dispatch({ type: 'upsertOperation', draft, coalesceKey })}
+                  onRevertText={(target, coalesceKey) =>
+                    dispatch({ type: 'revertText', target, coalesceKey })
+                  }
                   onSelectSelector={(selector) =>
                     peer.current?.call('select', { selector }).then(setSelected, () => {})
                   }
@@ -892,17 +898,13 @@ export function EditorView({ record, user }: Props) {
         />
       )}
       {settingsOpen && (
-        <div
-          className="fixed inset-0 z-40 grid place-items-center bg-ink/50 p-4"
-          onMouseDown={(e) => e.target === e.currentTarget && setSettingsOpen(false)}
-          onKeyDown={(e) => e.key === 'Escape' && setSettingsOpen(false)}
+        <Dialog
+          label="Configurações do experimento"
+          testId="settings-modal"
+          className="w-[min(56rem,calc(100vw-2rem))]"
+          onClose={() => setSettingsOpen(false)}
         >
-          <div
-            role="dialog"
-            aria-label="Configurações do experimento"
-            data-testid="settings-modal"
-            className="flex max-h-[90vh] w-[min(56rem,100%)] flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
-          >
+          <div className="flex max-h-[90vh] flex-col">
             <header className="border-b border-gray-100 px-5 py-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -913,7 +915,7 @@ export function EditorView({ record, user }: Props) {
                 </div>
                 <button
                   onClick={() => setSettingsOpen(false)}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-500 hover:text-gray-600"
                   aria-label="Fechar"
                   data-testid="settings-close"
                 >
@@ -932,7 +934,7 @@ export function EditorView({ record, user }: Props) {
                         data-testid={`settings-step-${id}`}
                       >
                         <span
-                          className={`grid h-4 w-4 place-items-center rounded-full font-mono text-[10px] ${done && id !== 'qa' ? 'bg-lime text-ink' : step === id ? 'bg-white/20' : 'bg-gray-100'}`}
+                          className={`grid h-4 w-4 place-items-center rounded-full font-mono text-[11px] ${done && id !== 'qa' ? 'bg-lime text-ink' : step === id ? 'bg-white/20' : 'bg-gray-100'}`}
                         >
                           {done && id !== 'qa' ? '✓' : i + 1}
                         </span>
@@ -1087,7 +1089,7 @@ export function EditorView({ record, user }: Props) {
               </Button>
             </footer>
           </div>
-        </div>
+        </Dialog>
       )}
       <Modal
         open={leaving}

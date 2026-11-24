@@ -235,7 +235,7 @@ function SegmentEditor({
               <button
                 onClick={() => setRules(rules.filter((_, j) => j !== i))}
                 disabled={rules.length === 1}
-                className="text-gray-400 hover:text-signal disabled:opacity-30"
+                className="text-gray-500 hover:text-signal disabled:opacity-30"
                 aria-label="Remover regra"
               >
                 <X size={15} />
@@ -287,7 +287,7 @@ export function SegmentsPage({ user }: { user: Me }) {
   return (
     <>
       <PageHeader
-        eyebrow="Dados · CDP"
+        eyebrow="Dados"
         title="Segmentos"
         description="Grupos de perfis com regras sobre todo o histórico (todos os dispositivos). Exporte para CRM e mídia, ou consulte em tempo real pela API de decisão."
         actions={
@@ -410,14 +410,14 @@ export function SegmentsPage({ user }: { user: Me }) {
                           <span className="tabular w-24 text-right font-mono text-[11px] text-gray-500">
                             {p.revenue ? fmt.money(p.revenue) : 'n/d'}
                           </span>
-                          <span className="w-20 text-right text-xs text-gray-400">
+                          <span className="w-20 text-right text-xs text-gray-500">
                             {timeAgo(new Date(p.lastSeen).toISOString())}
                           </span>
                         </button>
                       </li>
                     ))}
                     {!members.profiles.length && (
-                      <li className="px-4 py-6 text-center text-sm text-gray-400">
+                      <li className="px-4 py-6 text-center text-sm text-gray-500">
                         Nenhum perfil atende às regras.
                       </li>
                     )}

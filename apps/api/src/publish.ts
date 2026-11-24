@@ -209,7 +209,7 @@ function publisher({ repo, cdn, publicUrl, heatmapSampleRate = 0 }: PublisherDep
       version: config.version,
       publishedAt: config.publishedAt,
       trackingUrl: config.trackingUrl,
-      flags: flags.map((f) => f.data),
+      flags: flags.filter((f) => !f.data.draft).map(({ data: { draft: _draft, ...f } }) => f),
       experiments: running
         .filter((e) => e.type === 'server')
         .map(({ id, key, traffic, variations, goals, group }) => ({

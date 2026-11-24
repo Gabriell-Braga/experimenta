@@ -243,8 +243,13 @@ export type Segment = z.infer<typeof SegmentSchema>;
  * com regras de atributo (todas precisam bater) e variáveis entregues quando ativa. Avaliada pelo SDK.
  */
 export const FlagSchema = z.object({
-  key: z.string().regex(/^[a-z0-9][a-z0-9-_.]*$/, 'use minúsculas, números, - _ .'),
+  key: z
+    .string()
+    .max(100, 'use até 100 caracteres')
+    .regex(/^[a-z0-9][a-z0-9-_.]*$/, 'use minúsculas, números, - _ . (começando por letra ou número)'),
   description: z.string().max(300).default(''),
+  /** Rascunho: guardada, mas fora da publicação (o SDK não a recebe). */
+  draft: z.boolean().optional(),
   enabled: z.boolean().default(false),
   rollout: z.number().min(0).max(100).default(100),
   rules: z

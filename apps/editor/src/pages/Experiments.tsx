@@ -1,4 +1,13 @@
-import { BarChart3, CalendarClock, Ellipsis, FlaskConical, Layers, Plus } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  BarChart3,
+  CalendarClock,
+  Ellipsis,
+  FlaskConical,
+  Layers,
+  Plus,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   deleteExperiment,
@@ -14,10 +23,11 @@ import {
   type Me,
   type Project,
 } from '../api';
-import type { CampaignType, Group } from '@abtest/shared';
+import { NAME_MAX, samePage, type CampaignType, type Group } from '@abtest/shared';
 import { CAMPAIGN_ORDER, CAMPAIGNS } from '../campaigns';
 import { scheduleLabel, ScheduleModal } from '../components/Schedules';
 import { go, navigate } from '../nav';
+import { searchKey } from '../search';
 import { newExperiment } from '../store';
 import {
   Button,
@@ -27,6 +37,7 @@ import {
   PageHeader,
   Segmented,
   StatusBadge,
+  statusLabel,
   timeAgo,
   useToast,
 } from '../ui';
@@ -111,6 +122,8 @@ function CreateModal({
           const f = new FormData(e.currentTarget);
           const project = projects[0];
           if (!project) return setFormError('Nenhum projeto encontrado nesta conta.');
+          if (type === 'split' && samePage(url, splitUrl))
+            return setFormError('A página da variação é a mesma do controle: use outra URL.');
           setFormError('');
           setBusy(true);
           try {
@@ -162,6 +175,7 @@ function CreateModal({
           <input
             name="name"
             required
+            maxLength={NAME_MAX}
             autoFocus
             placeholder="Ex.: Botão de compra vermelho"
             className={inputCls}
@@ -228,7 +242,10 @@ function CreateModal({
               type="url"
               required
               value={splitUrl}
-              onChange={(e) => setSplitUrl(e.target.value)}
+              onChange={(e) => {
+                setSplitUrl(e.target.value);
+                setFormError('');
+              }}
               placeholder={`${base}/nova-home/`}
               className={inputCls}
               data-testid="create-split-url"
@@ -278,6 +295,7 @@ function RowActions({
         : { top: r.bottom + 4, right },
     );
   };
+  const focusBtn = () => btn.current?.querySelector('button')?.focus();
   const isOpen = open !== null;
   useEffect(() => {
     if (!isOpen) return;
@@ -285,7 +303,11 @@ function RowActions({
     window.addEventListener('resize', place);
     // Clique fora (o menu é filho de `btn`) ou Esc fecha.
     const outside = (ev: PointerEvent) => !btn.current?.contains(ev.target as Node) && setOpen(null);
-    const esc = (ev: KeyboardEvent) => ev.key === 'Escape' && setOpen(null);
+    const esc = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      setOpen(null);
+      focusBtn();
+    };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', esc);
     return () => {
@@ -315,7 +337,9 @@ function RowActions({
         variant="ghost"
         size="sm"
         onClick={() => (open ? setOpen(null) : place())}
-        aria-label="Ações"
+        aria-label={`Ações de ${e.name}`}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
         loading={busy}
         data-testid="row-actions"
       >
@@ -438,7 +462,7 @@ export function VariationChips({ count }: { count: number }) {
       {Array.from({ length: count }, (_, i) => (
         <span
           key={i}
-          className={`grid h-5 min-w-5 place-items-center rounded-sm px-1 font-mono text-[10px] font-semibold ${i === 0 ? 'bg-gray-100 text-gray-600' : 'bg-ink text-lime'}`}
+          className={`grid h-5 min-w-5 place-items-center rounded-sm px-1 text-[11px] font-semibold ${i === 0 ? 'bg-gray-100 text-gray-600' : 'bg-ink text-lime'}`}
         >
           {i === 0 ? 'C' : `V${i}`}
         </span>
@@ -462,9 +486,49 @@ export function TypeTag({ type }: { type: CampaignType }) {
   const c = CAMPAIGNS[type] ?? CAMPAIGNS.ab;
   const Icon = c.icon;
   return (
-    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-gray-600" title={c.label}>
+    <span className="inline-flex items-center gap-1.5 text-xs text-gray-600" title={c.label}>
       <Icon size={13} aria-hidden="true" /> {c.short}
     </span>
+  );
+}
+
+type SortKey = 'name' | 'status' | 'traffic' | 'updatedAt';
+
+/** Cabeçalho que ordena a lista ao clicar. */
+function SortTh({
+  id,
+  label,
+  sort,
+  onSort,
+  className = '',
+}: {
+  id: SortKey;
+  label: string;
+  sort: { key: SortKey; desc: boolean } | null;
+  onSort(k: SortKey): void;
+  className?: string;
+}) {
+  const on = sort?.key === id;
+  const Icon = on && !sort.desc ? ArrowUp : ArrowDown;
+  return (
+    <th
+      scope="col"
+      className={`px-3 py-2.5 font-medium ${className}`}
+      aria-sort={on ? (sort.desc ? 'descending' : 'ascending') : 'none'}
+    >
+      <button
+        onClick={() => onSort(id)}
+        className="group/th inline-flex items-center gap-1 uppercase hover:text-ink"
+        data-testid={`sort-${id}`}
+      >
+        {label}
+        <Icon
+          size={12}
+          aria-hidden="true"
+          className={on ? '' : 'opacity-0 group-hover/th:opacity-50 group-focus-visible/th:opacity-50'}
+        />
+      </button>
+    </th>
   );
 }
 
@@ -474,6 +538,13 @@ export function ExperimentList({ user, type }: { user: Me; type?: CampaignType }
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const [q, setQ] = useState('');
   const [creating, setCreating] = useState(false);
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean } | null>(null);
+  // Número e data começam do maior/mais recente; texto, de A a Z. Clicar de novo inverte.
+  const onSort = (key: SortKey) =>
+    setSort((s) => ({
+      key,
+      desc: s?.key === key ? !s.desc : key === 'traffic' || key === 'updatedAt',
+    }));
   const canEdit = user.role !== 'viewer';
   // Grupo exclusivo de cada experimento (aviso na lista); falha ao carregar só esconde o aviso.
   const [groupOf, setGroupOf] = useState(new Map<string, { name: string; percent: number }>());
@@ -517,19 +588,34 @@ export function ExperimentList({ user, type }: { user: Me; type?: CampaignType }
     Math.round((e.traffic * (groupOf.get(e.id)?.percent ?? 100)) / 10) / 10;
   // Botão e janela com o mesmo nome: "experimento" na lista geral, "campanha" nas telas de cada tipo.
   const newLabel = type ? 'Nova campanha' : 'Novo experimento';
+  const wanted = searchKey(q);
   const shown = ofType.filter(
     (e) =>
       (filter === 'all' ? e.status !== 'archived' : e.status === filter) &&
-      (!q || `${e.name} ${e.key} ${e.editorUrl}`.toLowerCase().includes(q.toLowerCase())),
+      (!wanted || searchKey(`${e.name} ${e.key} ${e.editorUrl}`).includes(wanted)),
   );
+  if (sort) {
+    const { key } = sort;
+    shown.sort(
+      (a, b) =>
+        (sort.desc ? -1 : 1) *
+        (key === 'traffic'
+          ? traffic(a) - traffic(b)
+          : key === 'updatedAt'
+            ? Date.parse(a.updatedAt) - Date.parse(b.updatedAt)
+            : key === 'status'
+              ? statusLabel(a.status).localeCompare(statusLabel(b.status))
+              : a.name.localeCompare(b.name)),
+    );
+  }
 
   return (
     <>
       <PageHeader
-        eyebrow={type ? 'Campanhas' : 'Testes'}
+        eyebrow="Testes"
         title={type ? CAMPAIGNS[type].label : 'Experimentos'}
         description={
-          <span className="tabular font-mono text-xs text-gray-500">
+          <span className="tabular">
             {counts.running ?? 0} em execução / {counts.total} no total
           </span>
         }
@@ -554,7 +640,7 @@ export function ExperimentList({ user, type }: { user: Me; type?: CampaignType }
                 <>
                   {label}
                   {counts[id] ? (
-                    <span className="tabular ml-1.5 font-mono text-[11px] opacity-60">{counts[id]}</span>
+                    <span className="tabular ml-1.5 text-[11px] opacity-75">{counts[id]}</span>
                   ) : null}
                 </>,
               ] as const,
@@ -574,14 +660,28 @@ export function ExperimentList({ user, type }: { user: Me; type?: CampaignType }
         <table className="w-full text-left text-sm" data-testid="experiment-list">
           <thead className="border-b border-gray-900/10 bg-gray-50">
             <tr className="label-mono">
-              <th className="min-w-56 px-4 py-2.5 font-medium">Experimento</th>
-              <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Status</th>
-              <th className="px-4 py-2.5 font-medium">Tipo</th>
-              <th className="px-4 py-2.5 font-medium">Página</th>
-              <th className="px-4 py-2.5 font-medium">Variações</th>
-              <th className="px-4 py-2.5 font-medium">Tráfego</th>
-              <th className="px-4 py-2.5 font-medium">Atualizado</th>
-              <th className="w-12 px-2 py-2.5" />
+              <SortTh id="name" label="Experimento" sort={sort} onSort={onSort} className="min-w-56" />
+              <SortTh
+                id="status"
+                label="Status"
+                sort={sort}
+                onSort={onSort}
+                className="hidden sm:table-cell"
+              />
+              <th scope="col" className="px-3 py-2.5 font-medium">
+                Tipo
+              </th>
+              <th scope="col" className="px-3 py-2.5 font-medium">
+                Página
+              </th>
+              <th scope="col" className="px-3 py-2.5 font-medium">
+                Variações
+              </th>
+              <SortTh id="traffic" label="Tráfego" sort={sort} onSort={onSort} />
+              <SortTh id="updatedAt" label="Atualizado" sort={sort} onSort={onSort} />
+              <th scope="col" className="sticky right-0 w-12 bg-gray-50 px-2 py-2.5">
+                <span className="sr-only">Ações</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-900/[0.06]">
@@ -603,14 +703,14 @@ export function ExperimentList({ user, type }: { user: Me; type?: CampaignType }
                 className="group cursor-pointer hover:bg-lime-soft/40"
                 data-testid="experiment-row"
               >
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   <button
                     className="text-left font-medium text-ink decoration-lime decoration-2 underline-offset-4 group-hover:underline"
                     onClick={() => open(e)}
                   >
                     {e.name}
                   </button>
-                  <div className="max-w-56 truncate font-mono text-[11px] text-gray-400" title={e.key}>
+                  <div className="max-w-56 truncate font-mono text-[11px] text-gray-500" title={e.key}>
                     {e.key}
                   </div>
                   <div className="mt-1 sm:hidden">
@@ -657,21 +757,21 @@ export function ExperimentList({ user, type }: { user: Me; type?: CampaignType }
                     </div>
                   )}
                 </td>
-                <td className="hidden px-4 py-3 sm:table-cell">
+                <td className="hidden px-3 py-3 sm:table-cell">
                   <StatusBadge status={e.status} />
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   <TypeTag type={e.type as CampaignType} />
                 </td>
-                <td className="max-w-xs px-4 py-3">
-                  <span className="block truncate font-mono text-xs text-gray-600" title={e.editorUrl}>
+                <td className="max-w-44 px-3 py-3">
+                  <span className="block truncate text-xs text-gray-600" title={e.editorUrl}>
                     {e.editorUrl.replace(/^https?:\/\//, '')}
                   </span>
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   <VariationChips count={e.variations} />
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   {/* Tráfego efetivo: num grupo exclusivo, só a fatia do grupo entra no teste. */}
                   <span
                     className="flex items-center gap-2 text-gray-600"
@@ -685,20 +785,21 @@ export function ExperimentList({ user, type }: { user: Me; type?: CampaignType }
                     <span className="h-1 w-16 overflow-hidden rounded-full bg-gray-100">
                       <span className="block h-full bg-brand-500" style={{ width: `${traffic(e)}%` }} />
                     </span>
-                    <span className="tabular font-mono text-xs">{traffic(e)}%</span>
+                    <span className="tabular text-xs">{traffic(e)}%</span>
                   </span>
                 </td>
                 <td
-                  className="px-4 py-3 whitespace-nowrap text-gray-500"
+                  className="px-3 py-3 whitespace-nowrap text-gray-500"
                   title={new Date(e.updatedAt).toLocaleString('pt-BR')}
                 >
                   {timeAgo(e.updatedAt)}
                 </td>
-                <td className="px-2 py-3 text-right whitespace-nowrap">
+                {/* Fixa à direita: as ações não somem com a rolagem lateral. O menu aberto sobe acima das outras linhas. */}
+                <td className="sticky right-0 bg-white px-2 py-3 text-right whitespace-nowrap group-hover:bg-lime-soft has-[[role=menu]]:z-30">
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-label="Relatório"
+                    aria-label={`Relatório de ${e.name}`}
                     title="Relatório"
                     data-testid="row-report"
                     onClick={(ev) => {

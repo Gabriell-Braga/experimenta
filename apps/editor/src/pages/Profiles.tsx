@@ -87,7 +87,7 @@ export function ProfilesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Dados · CDP"
+        eyebrow="Dados"
         title="Perfis"
         description="Uma visão por pessoa: quando o site chama abq.push(['identify', id]), todos os dispositivos e visitas dela se juntam num perfil só."
         actions={<Segmented label="Período" value={days} onChange={setDays} options={PERIODS} />}
@@ -163,13 +163,13 @@ export function ProfilesPage() {
                       <td className="px-4 py-3">
                         <span className="flex items-center gap-2.5">
                           <span
-                            className={`grid h-8 w-8 shrink-0 place-items-center rounded-md ${p.kind === 'user' ? 'bg-ink text-lime' : 'bg-gray-100 text-gray-400'}`}
+                            className={`grid h-8 w-8 shrink-0 place-items-center rounded-md ${p.kind === 'user' ? 'bg-ink text-lime' : 'bg-gray-100 text-gray-500'}`}
                           >
                             <UserRound size={15} aria-hidden="true" />
                           </span>
                           <span className="min-w-0">
                             <span className="block truncate font-medium text-ink">{nameOf(p)}</span>
-                            <span className="block truncate font-mono text-[11px] text-gray-400">
+                            <span className="block truncate font-mono text-[11px] text-gray-500">
                               {Object.entries(p.attributes)
                                 .slice(0, 3)
                                 .map(([k, v]) => `${k}=${v}`)
@@ -299,7 +299,7 @@ export function ProfilePage({ id }: { id: string }) {
               const I = 'device' in e ? DEVICE_ICON[e.device as string] : undefined;
               return (
                 <li key={e.eventId} className="flex items-center gap-3 px-4 py-2 text-[13px]">
-                  <span className="tabular w-28 shrink-0 font-mono text-[11px] text-gray-400">
+                  <span className="tabular w-28 shrink-0 font-mono text-[11px] text-gray-500">
                     {new Date(e.ts).toLocaleString('pt-BR', {
                       day: '2-digit',
                       month: '2-digit',
@@ -307,9 +307,9 @@ export function ProfilePage({ id }: { id: string }) {
                       minute: '2-digit',
                     })}
                   </span>
-                  <span className="w-24 shrink-0 font-mono text-[10.5px] text-gray-500 uppercase">{k}</span>
+                  <span className="w-24 shrink-0 font-mono text-[11px] text-gray-500 uppercase">{k}</span>
                   <span className="min-w-0 flex-1 truncate text-gray-700">{v}</span>
-                  {I && <I size={13} className="shrink-0 text-gray-400" aria-hidden="true" />}
+                  {I && <I size={13} className="shrink-0 text-gray-500" aria-hidden="true" />}
                 </li>
               );
             })}
@@ -327,7 +327,7 @@ export function ProfilePage({ id }: { id: string }) {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-gray-400">Nenhum.</p>
+              <p className="text-sm text-gray-500">Nenhum.</p>
             )}
           </Card>
           <Card title="Gravações">
@@ -347,7 +347,7 @@ export function ProfilePage({ id }: { id: string }) {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-gray-400">Sem gravações (a gravação é amostrada).</p>
+              <p className="text-sm text-gray-500">Sem gravações (a gravação é amostrada).</p>
             )}
           </Card>
         </div>

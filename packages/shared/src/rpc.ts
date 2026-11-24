@@ -15,6 +15,8 @@ export const ElementInfoSchema = z.object({
   fragility: z.enum(['low', 'medium', 'high']),
   tag: z.string(),
   text: z.string(),
+  /** Texto do site antes da variação, quando ela já mudou o texto deste elemento. */
+  originalText: z.string().optional(),
   /** Só texto (sem filhos elemento): permite editar texto direto no painel. */
   textOnly: z.boolean(),
   attributes: z.record(z.string(), z.string()),
@@ -69,6 +71,8 @@ export const HeatmapDataSchema = z.object({
   }),
   /** Movimento do mouse: [x 0..1 da largura, y px do documento]. */
   moves: z.array(z.tuple([z.number(), z.number()])).default([]),
+  /** Largura típica (px) das telas do movimento; o visualizador abre o site nela. */
+  vw: z.number().optional(),
   /** Cliques de frustração por elemento. */
   frustration: z
     .array(
@@ -122,7 +126,8 @@ export const appMethods = {
 export const agentEvents = {
   ready: z.object({ version: z.string(), url: z.string(), title: z.string() }),
   selected: ElementInfoSchema.nullable(),
-  operation: z.object({ draft: OperationDraftSchema }),
+  /** `original`: texto do site antes da variação (editar de volta para ele desfaz a alteração). */
+  operation: z.object({ draft: OperationDraftSchema, original: z.string().optional() }),
   navigated: z.object({ url: z.string() }),
   /** Mapa de calor redesenhado porque o DOM mudou (carrossel, conteúdo tardio): seletores achados agora. */
   heatmapStatus: z.object({ resolved: z.number(), missing: z.number() }),

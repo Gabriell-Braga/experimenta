@@ -427,7 +427,7 @@ function RuleFields({ r, onChange }: { r: AudienceRule; onChange(r: AudienceRule
                 onClick={() =>
                   set({ days: r.days.includes(i) ? r.days.filter((x) => x !== i) : [...r.days, i].sort() })
                 }
-                className={`h-6 w-6 rounded-sm font-mono text-[10px] ${r.days.includes(i) ? 'bg-ink text-lime' : 'bg-gray-100 text-gray-500'}`}
+                className={`h-6 w-6 rounded-sm font-mono text-[11px] ${r.days.includes(i) ? 'bg-ink text-lime' : 'bg-gray-100 text-gray-500'}`}
                 aria-pressed={r.days.includes(i)}
               >
                 {d}
@@ -546,7 +546,7 @@ export function AudienceEditor({
                 <button
                   onClick={() => setRules(rules.filter((_, j) => j !== i))}
                   disabled={rules.length === 1}
-                  className="text-gray-400 hover:text-signal disabled:opacity-30"
+                  className="text-gray-500 hover:text-signal disabled:opacity-30"
                   aria-label="Remover regra"
                 >
                   <X size={15} />
@@ -632,7 +632,7 @@ export function AudiencesPage({ user }: { user: Me }) {
   return (
     <>
       <PageHeader
-        eyebrow="Dados · Segmentação"
+        eyebrow="Dados"
         title="Audiências"
         description="Grupos de visitantes reutilizáveis: por comportamento, origem, atributos, cookies, variáveis da página e contexto. Use na segmentação de qualquer campanha."
         actions={

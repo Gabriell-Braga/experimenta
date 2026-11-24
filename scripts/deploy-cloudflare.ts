@@ -66,14 +66,15 @@ const walk = (dir: string) => {
 };
 walk(extDir);
 
-// 4) Editor e demo apontando para a API publicada.
+// 4) Editor e demo apontando para a API e a CDN publicadas.
+const CDN = 'https://experimenta-cdn.gabrielbraga.app';
 run('pnpm --filter @abtest/editor build', root, {
   VITE_API_URL: API,
-  VITE_CDN_URL: 'https://experimenta-cdn.gabrielbraga.app',
+  VITE_CDN_URL: CDN,
 });
 writeFileSync(join(root, 'apps/editor/dist/abtest-extension.zip'), zipSync(files));
 wrangler('deploy -c ../editor/wrangler.jsonc');
-run('pnpm --filter @abtest/demo build', root, { VITE_API_URL: API });
+run('pnpm --filter @abtest/demo build', root, { VITE_CDN_URL: CDN });
 wrangler('deploy -c ../demo/wrangler.jsonc');
 
 console.log(`\nPronto:\n  editor: ${EDITOR}\n  demo:   ${DEMO}\n  API:    ${API}/docs`);

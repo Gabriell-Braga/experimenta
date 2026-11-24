@@ -20,7 +20,7 @@ function Badge({ status }: { status: string }) {
   const [label, cls] = DECIDED[status] ?? [status, ''];
   return (
     <span
-      className={`inline-flex rounded-sm px-1.5 py-0.5 font-mono text-[10.5px] font-medium tracking-wide whitespace-nowrap uppercase ring-1 ring-inset ${cls}`}
+      className={`inline-flex rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-wide whitespace-nowrap uppercase ring-1 ring-inset ${cls}`}
     >
       {label}
     </span>

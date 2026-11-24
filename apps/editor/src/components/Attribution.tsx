@@ -43,7 +43,7 @@ export function AttributionTable({ data }: { data: Attribution }) {
         <Segmented label="Agrupar por" value={dim} onChange={setDim} options={DIMS} />
       </div>
       {!rows.length ? (
-        <p className="py-6 text-center text-sm text-gray-400">Nenhuma conversão no período.</p>
+        <p className="py-6 text-center text-sm text-gray-500">Nenhuma conversão no período.</p>
       ) : (
         <div className="max-h-96 overflow-auto">
           <table className="w-full text-left text-sm" data-testid="attribution-table">

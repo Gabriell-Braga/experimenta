@@ -187,7 +187,7 @@ export function SitesPage({ user }: { user: Me }) {
                     </a>
                   </td>
                   <td className="px-4 py-3 text-xs">
-                    {localeName(s.locale)} <span className="font-mono text-gray-400">{s.locale}</span>
+                    {localeName(s.locale)} <span className="font-mono text-gray-500">{s.locale}</span>
                   </td>
                   <td className="px-4 py-3 text-right">
                     {canEdit && (

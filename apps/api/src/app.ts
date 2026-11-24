@@ -6,6 +6,7 @@ import { swaggerUI } from '@hono/swagger-ui';
 import {
   ExperimentSchema,
   NameSchema,
+  ruleProblem,
   targetUrlError,
   TrackingEventSchema,
   type Experiment,
@@ -140,7 +141,11 @@ export function createApp(deps: AppDeps) {
     defaultHook: (result, c) => {
       if (!result.success)
         return c.json(
-          { error: result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') },
+          {
+            error: result.error.issues
+              .map((i) => `${i.path.at(-1) === 'name' ? 'Nome' : i.path.join('.')}: ${i.message}`)
+              .join('; '),
+          },
           400,
         );
     },
@@ -244,7 +249,8 @@ export function createApp(deps: AppDeps) {
   // ---------- Privadas (app do editor) ----------
   const privateCors = cors({
     origin: deps.editorOrigins,
-    allowMethods: ['GET', 'POST', 'PUT', 'DELETE'],
+    // PATCH = ação rápida de status da lista (sem ele o navegador barrava no preflight).
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowHeaders: ['authorization', 'content-type', CSRF_HEADER],
     // Cookie httpOnly da sessão (D-099): só os origins do editor recebem resposta com credenciais.
     credentials: true,
@@ -402,7 +408,8 @@ export function createApp(deps: AppDeps) {
       const err = targetUrlError(u, sites);
       if (err) return err;
     }
-    return null;
+    // Rascunho pode ficar incompleto; no ar, regra quebrada não passa.
+    return e.status === 'running' ? ruleProblem(e) || null : null;
   };
 
   app.openapi(
@@ -753,7 +760,11 @@ export function createApp(deps: AppDeps) {
         params: IdParam,
         body: json(z.object({ status: ExperimentSchema.shape.status }), 'novo status'),
       },
-      responses: { 200: json(z.object({ version: z.number() }), 'salvo'), ...errors },
+      responses: {
+        200: json(z.object({ version: z.number() }), 'salvo'),
+        ...errors,
+        400: json(ErrorSchema, 'regra inválida para ir ao ar'),
+      },
     }),
     async (c) => {
       const user = c.get('user');
@@ -761,6 +772,8 @@ export function createApp(deps: AppDeps) {
       const r = await repo.getExperiment(user.accountId, c.req.valid('param').id);
       if (!r) return c.json({ error: 'experimento não encontrado' }, 404);
       const experiment = { ...r.experiment, status: c.req.valid('json').status };
+      const bad = experiment.status === 'running' ? ruleProblem(experiment) : '';
+      if (bad) return c.json({ error: bad }, 400);
       return c.json(
         { version: await save(user, { projectId: r.projectId, editorUrl: r.editorUrl, experiment }) },
         200,

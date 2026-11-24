@@ -23,6 +23,8 @@ export function matchesBehavior(e: TrackingEvent, f: BehaviorFilter): boolean {
  */
 export function behavior(events: TrackingEvent[], f: BehaviorFilter, maxMoves = 5000) {
   const moves: [number, number][] = [];
+  // Largura típica (mediana) das telas gravadas: o visualizador abre o site nela para o mapa cair no lugar certo.
+  const widths: number[] = [];
   const bySel = new Map<
     string,
     { selector: string; rage: number; dead: number; points: [number, number][] }
@@ -32,6 +34,7 @@ export function behavior(events: TrackingEvent[], f: BehaviorFilter, maxMoves = 
     const e = events[i]!;
     if (!matchesBehavior(e, f)) continue;
     if (e.type === 'move') {
+      if (moves.length < maxMoves && e.device === (f.device ?? 'desktop')) widths.push(e.vw);
       for (const p of e.points) if (moves.length < maxMoves) moves.push(p);
     } else if (e.type === 'frustration') {
       let x = bySel.get(e.selector);
@@ -41,5 +44,6 @@ export function behavior(events: TrackingEvent[], f: BehaviorFilter, maxMoves = 
     }
   }
   const frustration = [...bySel.values()].sort((a, b) => b.rage + b.dead - (a.rage + a.dead));
-  return { moves, frustration };
+  widths.sort((a, b) => a - b);
+  return { moves, frustration, vw: widths[widths.length >> 1] };
 }

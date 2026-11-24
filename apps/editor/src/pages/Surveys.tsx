@@ -122,7 +122,7 @@ function QuestionEditor({
         <button
           onClick={() => onMove(-1)}
           disabled={i === 0}
-          className="text-gray-400 hover:text-ink disabled:opacity-30"
+          className="text-gray-500 hover:text-ink disabled:opacity-30"
           aria-label="Subir"
         >
           <ArrowUp size={14} />
@@ -130,7 +130,7 @@ function QuestionEditor({
         <button
           onClick={() => onMove(1)}
           disabled={i === all.length - 1}
-          className="text-gray-400 hover:text-ink disabled:opacity-30"
+          className="text-gray-500 hover:text-ink disabled:opacity-30"
           aria-label="Descer"
         >
           <ArrowDown size={14} />
@@ -138,7 +138,7 @@ function QuestionEditor({
         <button
           onClick={onRemove}
           disabled={all.length === 1}
-          className="text-gray-400 hover:text-signal disabled:opacity-30"
+          className="text-gray-500 hover:text-signal disabled:opacity-30"
           aria-label="Remover pergunta"
         >
           <X size={15} />
@@ -417,7 +417,7 @@ export function SurveysPage({ user }: { user: Me }) {
   return (
     <>
       <PageHeader
-        eyebrow="Engajamento · Feedback"
+        eyebrow="Engajamento"
         title="Pesquisas"
         description="Pergunte direto ao visitante, no momento certo: NPS, satisfação (CSAT), esforço (CES), escolhas e texto livre, com lógica entre perguntas."
         actions={
@@ -448,7 +448,9 @@ export function SurveysPage({ user }: { user: Me }) {
                   <th className="px-4 py-2.5 font-medium">Status</th>
                   <th className="px-4 py-2.5 text-right font-medium">Exibições</th>
                   <th className="px-4 py-2.5 text-right font-medium">Respostas</th>
-                  <th className="w-36" />
+                  <th className="w-36">
+                    <span className="sr-only">Ações</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-900/[0.06]">
@@ -463,7 +465,7 @@ export function SurveysPage({ user }: { user: Me }) {
                         >
                           {e.name}
                         </button>
-                        <span className="block font-mono text-[11px] text-gray-400">
+                        <span className="block font-mono text-[11px] text-gray-500">
                           {e.data.questions.length} pergunta{e.data.questions.length > 1 ? 's' : ''} ·{' '}
                           {e.data.questions.map((q) => q.type).join(', ')}
                         </span>
@@ -574,12 +576,12 @@ function Distribution({ q }: { q: QReport }) {
         const n = q.distribution?.[v] ?? 0;
         return (
           <div key={v} className="flex flex-1 flex-col items-center gap-1" title={`${v}: ${n}`}>
-            <span className="tabular font-mono text-[10px] text-gray-500">{n || ''}</span>
+            <span className="tabular font-mono text-[11px] text-gray-500">{n || ''}</span>
             <div
               className="w-full max-w-6 rounded-t-[4px]"
               style={{ height: `${(n / max) * 80}px`, background: color(v) }}
             />
-            <span className="font-mono text-[10px] text-gray-500">{v}</span>
+            <span className="font-mono text-[11px] text-gray-500">{v}</span>
           </div>
         );
       })}
@@ -685,7 +687,7 @@ export function SurveyReportPage({ id, user }: { id: string; user: Me }) {
                       “{t}”
                     </li>
                   ))}
-                  {!q.recent?.length && <li className="text-gray-400">Sem respostas ainda.</li>}
+                  {!q.recent?.length && <li className="text-gray-500">Sem respostas ainda.</li>}
                 </ul>
                 <div>
                   <p className="label-mono mb-2">Palavras frequentes</p>

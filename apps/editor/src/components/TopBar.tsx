@@ -14,7 +14,7 @@ import {
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
-import type { CampaignType, MvtSection, Variation } from '@abtest/shared';
+import { NAME_MAX, type CampaignType, type MvtSection, type Variation } from '@abtest/shared';
 import type { Action } from '../store';
 import { CAMPAIGNS } from '../campaigns';
 import { useState, type ReactNode } from 'react';
@@ -80,7 +80,7 @@ const DEVICES: [Device, string, LucideIcon][] = [
 ];
 
 const seg = (active: boolean) =>
-  `flex items-center gap-1.5 rounded-[5px] px-2.5 py-1 text-sm whitespace-nowrap transition-colors ${
+  `flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm whitespace-nowrap transition-colors ${
     active ? 'bg-ink text-white' : 'text-gray-600 hover:text-gray-900'
   }`;
 
@@ -103,6 +103,7 @@ function MvtTabs({
         autoFocus
         defaultValue={value}
         aria-label="Novo nome"
+        maxLength={NAME_MAX}
         className="w-28 rounded border border-gray-300 px-1 py-0.5 text-sm"
         onBlur={(e) => {
           const v = e.target.value.trim();
@@ -136,7 +137,7 @@ function MvtTabs({
               aria-selected={o.id === activeId}
               onClick={() => onSelect(o.id)}
               data-testid="mvt-option"
-              className={`flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-[13px] whitespace-nowrap ${o.id === activeId ? 'bg-lime-soft font-medium text-ink ring-1 ring-brand-200' : 'text-gray-600 hover:bg-gray-100'}`}
+              className={`flex h-7 items-center gap-1 rounded-md px-2 text-[13px] whitespace-nowrap ${o.id === activeId ? 'bg-lime-soft font-medium text-ink ring-1 ring-brand-200' : 'text-gray-600 hover:bg-gray-100'}`}
             >
               {name(o.id, o.name, '')}
               {changeCount(o) > 0 && (
@@ -150,7 +151,7 @@ function MvtTabs({
                     e.stopPropagation();
                     onMvt({ type: 'removeMvt', id: o.id });
                   }}
-                  className="text-gray-400 hover:text-signal"
+                  className="text-gray-500 hover:text-signal"
                 >
                   ×
                 </span>
@@ -184,20 +185,16 @@ export function TopBar(p: Props) {
     <header className="border-b border-gray-900/10 bg-white">
       {/* Linha 1 (tinta): navegação, nome, estado e ações principais */}
       <div className="flex h-14 items-center gap-3 bg-ink px-3 text-white">
-        <Button
-          variant="inverse"
-          size="sm"
-          onClick={p.onBack}
-          title="Voltar aos experimentos"
-          data-testid="back"
-        >
-          <ArrowLeft size={15} aria-hidden="true" /> <span className="hidden sm:inline">Experimentos</span>
+        <Button variant="inverse" onClick={p.onBack} title="Voltar aos experimentos" data-testid="back">
+          <ArrowLeft size={15} aria-hidden="true" />{' '}
+          <span className="sr-only min-[1200px]:not-sr-only">Experimentos</span>
         </Button>
         <span className="h-6 w-px bg-white/15" />
         {editingName ? (
           <input
             autoFocus
             defaultValue={p.name}
+            maxLength={NAME_MAX}
             aria-label="Nome do experimento"
             className="min-w-0 rounded-md border border-white/30 bg-white/10 px-2 py-1 font-display text-lg text-white"
             onBlur={(e) => {
@@ -213,7 +210,7 @@ export function TopBar(p: Props) {
         ) : (
           <button
             onClick={() => setEditingName(true)}
-            className="min-w-0 truncate rounded-md px-1 font-display text-lg hover:bg-white/10"
+            className="min-w-24 truncate rounded-md px-1 text-left font-display text-lg hover:bg-white/10"
             title="Renomear"
             data-testid="experiment-name"
           >
@@ -221,7 +218,7 @@ export function TopBar(p: Props) {
           </button>
         )}
         <StatusBadge status={p.status} />
-        <span className="hidden font-mono text-[11px] text-white/50 sm:inline">
+        <span className="hidden text-xs whitespace-nowrap text-white/70 min-[1400px]:inline">
           {CAMPAIGNS[p.type].label}
         </span>
 
@@ -230,35 +227,37 @@ export function TopBar(p: Props) {
         <div className="flex items-center gap-0.5">
           <Button
             variant="inverse"
-            size="sm"
             onClick={p.onUndo}
             disabled={!p.canUndo}
             data-testid="undo"
             title="Desfazer (Ctrl+Z)"
           >
-            <Undo2 size={15} aria-hidden="true" /> <span className="hidden xl:inline">Desfazer</span>
+            <Undo2 size={15} aria-hidden="true" />{' '}
+            <span className="sr-only min-[1700px]:not-sr-only">Desfazer</span>
           </Button>
           <Button
             variant="inverse"
-            size="sm"
             onClick={p.onRedo}
             disabled={!p.canRedo}
             data-testid="redo"
             title="Refazer (Ctrl+Shift+Z)"
           >
-            <Redo2 size={15} aria-hidden="true" /> <span className="hidden xl:inline">Refazer</span>
+            <Redo2 size={15} aria-hidden="true" />{' '}
+            <span className="sr-only min-[1700px]:not-sr-only">Refazer</span>
           </Button>
         </div>
 
+        {/* Largura fixa: "Alterações não salvas" aparecendo não empurra Desfazer e os outros botões. */}
         <span
-          className="hidden font-mono text-[11px] whitespace-nowrap text-white/50 md:inline"
+          className="hidden w-40 shrink-0 text-right text-xs whitespace-nowrap text-white/70 md:inline-block"
           aria-live="polite"
+
           data-testid="save-state"
         >
           {p.saving ? (
             'Salvando…'
           ) : p.dirty ? (
-            <span className="flex items-center gap-1.5 text-amber-300">
+            <span className="flex items-center justify-end gap-1.5 text-amber-300">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> Alterações não salvas
             </span>
           ) : p.savedAt ? (
@@ -273,7 +272,8 @@ export function TopBar(p: Props) {
           data-testid="open-report"
           title="Resultados do experimento"
         >
-          <BarChart3 size={15} aria-hidden="true" /> <span className="hidden lg:inline">Relatório</span>
+          <BarChart3 size={15} aria-hidden="true" />{' '}
+          <span className="sr-only min-[1400px]:not-sr-only">Relatório</span>
         </Button>
         <Button
           variant="inverseOutline"
@@ -283,7 +283,7 @@ export function TopBar(p: Props) {
           className="shrink-0 whitespace-nowrap"
         >
           <Link2 size={15} aria-hidden="true" />{' '}
-          <span className="sr-only 2xl:not-sr-only">Pré-visualizar</span>
+          <span className="sr-only min-[1700px]:not-sr-only">Pré-visualizar</span>
         </Button>
         {p.schedule}
         <Button
@@ -292,7 +292,8 @@ export function TopBar(p: Props) {
           data-testid="open-settings"
           title="Status, tráfego, páginas e metas"
         >
-          <Settings size={15} aria-hidden="true" /> <span className="hidden lg:inline">Configurações</span>
+          <Settings size={15} aria-hidden="true" />{' '}
+          <span className="sr-only min-[1400px]:not-sr-only">Configurações</span>
         </Button>
         <Button
           variant="inverseOutline"
@@ -300,6 +301,7 @@ export function TopBar(p: Props) {
           disabled={!p.dirty}
           loading={p.saving}
           data-testid="save"
+          className="min-w-28 shrink-0"
           title="Salvar (Ctrl+S)"
         >
           {p.saving ? 'Salvando…' : p.dirty ? 'Salvar' : 'Salvo'}
@@ -309,6 +311,7 @@ export function TopBar(p: Props) {
           onClick={p.onPublish}
           loading={p.publishing}
           data-testid="publish"
+          className="min-w-32 shrink-0"
           title="Salva e publica na CDN"
         >
           {p.publishing ? 'Publicando…' : 'Publicar'}
@@ -333,14 +336,14 @@ export function TopBar(p: Props) {
                 aria-selected={v.id === p.activeId}
                 data-testid={`tab-${v.key}`}
                 onClick={() => p.onSelectVariation(v.id)}
-                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm whitespace-nowrap ${
+                className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm whitespace-nowrap ${
                   v.id === p.activeId
                     ? 'bg-lime-soft font-medium text-ink ring-1 ring-brand-200'
                     : 'text-gray-600 hover:bg-gray-100'
                 }`}
               >
                 <span
-                  className={`grid h-4 min-w-4 place-items-center rounded-sm px-0.5 font-mono text-[9px] font-semibold ${i === 0 ? 'bg-gray-200 text-gray-700' : 'bg-ink text-lime'}`}
+                  className={`grid h-4 min-w-4 place-items-center rounded-sm px-0.5 text-[11px] font-semibold ${i === 0 ? 'bg-gray-200 text-gray-700' : 'bg-ink text-lime'}`}
                 >
                   {i === 0 ? 'C' : `V${i}`}
                 </span>
@@ -358,7 +361,7 @@ export function TopBar(p: Props) {
             {p.type !== 'rollout' && p.type !== 'mvt' && (
               <button
                 onClick={p.onAddVariation}
-                className="rounded-md px-2 py-1 text-sm text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                className="h-8 rounded-md px-2 text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                 title="Nova variação"
                 data-testid="add-variation"
               >
@@ -370,7 +373,7 @@ export function TopBar(p: Props) {
 
         <span className="h-5 w-px bg-gray-900/10" />
         <div
-          className="flex rounded-md border border-gray-900/10 bg-gray-100 p-0.5"
+          className="flex rounded-md border border-gray-900/10 bg-gray-100 p-px"
           role="group"
           aria-label="Modo"
         >
@@ -389,7 +392,7 @@ export function TopBar(p: Props) {
           ))}
         </div>
         <div
-          className="flex rounded-md border border-gray-900/10 bg-gray-100 p-0.5"
+          className="flex rounded-md border border-gray-900/10 bg-gray-100 p-px"
           role="group"
           aria-label="Dispositivo"
         >
@@ -426,7 +429,7 @@ export function TopBar(p: Props) {
               defaultValue={p.url}
               key={p.url}
               aria-label="URL da página"
-              className="w-full rounded-md border border-gray-200 bg-white py-1 pr-2 pl-6 font-mono text-xs text-gray-700 focus:border-brand-500 focus:outline-none"
+              className="h-8 w-full rounded-md border border-gray-200 bg-white pr-2 pl-6 font-mono text-xs text-gray-700 focus:border-brand-500 focus:outline-none"
             />
           </span>
         </form>

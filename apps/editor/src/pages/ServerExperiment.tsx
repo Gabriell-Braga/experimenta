@@ -125,7 +125,7 @@ export function ServerExperimentPage({ id, accountId }: { id: string; accountId:
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`grid h-5 min-w-5 place-items-center rounded-sm px-1 font-mono text-[10px] font-semibold ${i === 0 ? 'bg-gray-100 text-gray-600' : 'bg-ink text-lime'}`}
+                      className={`grid h-5 min-w-5 place-items-center rounded-sm px-1 font-mono text-[11px] font-semibold ${i === 0 ? 'bg-gray-100 text-gray-600' : 'bg-ink text-lime'}`}
                     >
                       {i === 0 ? 'C' : `V${i}`}
                     </span>
@@ -164,7 +164,7 @@ export function ServerExperimentPage({ id, accountId }: { id: string; accountId:
                     {i > 0 && exp.variations.length > 2 && (
                       <button
                         onClick={() => patch({ variations: exp.variations.filter((x) => x.id !== v.id) })}
-                        className="text-gray-400 hover:text-signal"
+                        className="text-gray-500 hover:text-signal"
                         aria-label="Remover variação"
                       >
                         <X size={15} />
@@ -260,7 +260,7 @@ export function ServerExperimentPage({ id, accountId }: { id: string; accountId:
                   <button
                     onClick={() => patch({ goals: exp.goals.filter((x) => x.id !== g.id) })}
                     aria-label="Remover meta"
-                    className="text-gray-400 hover:text-signal"
+                    className="text-gray-500 hover:text-signal"
                   >
                     <X size={14} />
                   </button>

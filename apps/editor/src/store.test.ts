@@ -29,6 +29,21 @@ describe('store do editor', () => {
     expect(s.experiment.segmentation.urls).toEqual([{ match: 'exact', value: URL_, exclude: false }]);
   });
 
+  test('revertText tira as trocas de texto do alvo e não mexe nas outras', () => {
+    const hide: OperationDraft = {
+      type: 'hide',
+      target: { selector: '#t', alternates: [] },
+    } as OperationDraft;
+    const s = run(
+      start(),
+      { type: 'addOperation', draft: draft('a') },
+      { type: 'addOperation', draft: hide },
+      { type: 'revertText', target: draft('a').target },
+    );
+    expect(activeVariation(s).operations.map((o) => [o.type, o.order])).toEqual([['hide', 0]]);
+    expect(reducer(s, { type: 'revertText', target: draft('a').target })).toBe(s);
+  });
+
   test('operações: adicionar numera; mover reordena e renumera; remover', () => {
     let s = run(
       start(),

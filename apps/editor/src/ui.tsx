@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -185,7 +186,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={`inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-        size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm'
+        size === 'sm' ? 'min-h-7 px-2.5 py-0.5 text-xs' : 'min-h-8 px-3.5 py-1 text-sm'
       } ${VARIANTS[variant]} ${className}`}
     >
       {loading && <Spinner className="h-3.5 w-3.5" />}
@@ -198,14 +199,14 @@ const STATUS: Record<string, [string, string]> = {
   draft: ['Rascunho', 'bg-gray-100 text-gray-700 ring-gray-300'],
   running: ['Em execução', 'bg-lime-soft text-brand-900 ring-brand-200'],
   paused: ['Pausado', 'bg-amber-50 text-amber-800 ring-amber-200'],
-  archived: ['Arquivado', 'bg-gray-50 text-gray-400 ring-gray-200'],
+  archived: ['Arquivado', 'bg-gray-50 text-gray-500 ring-gray-200'],
 };
 
 export function StatusBadge({ status }: { status: string }) {
   const [label, cls] = STATUS[status] ?? [status, STATUS.draft![1]];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 font-mono text-[10.5px] whitespace-nowrap font-medium tracking-wide uppercase ring-1 ring-inset ${cls}`}
+      className={`inline-flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-[11px] whitespace-nowrap font-medium ring-1 ring-inset ${cls}`}
     >
       {status === 'running' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />}
       {label}
@@ -331,7 +332,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </div>
             <button
               onClick={() => close(t.id)}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-gray-500 hover:text-gray-600"
               aria-label="Fechar"
             >
               <X size={16} />
@@ -381,7 +382,7 @@ export function Modal({
         e.preventDefault();
         onClose();
       }}
-      className={`m-auto ${wide ? 'w-[60rem]' : 'w-[30rem]'} max-w-[calc(100vw-2rem)] rounded-lg border border-gray-900/10 p-0 shadow-2xl backdrop:bg-ink/50 backdrop:backdrop-blur-[2px]`}
+      className={`m-auto ${wide ? 'w-[60rem]' : 'w-[30rem]'} max-w-[calc(100vw-2rem)] rounded-lg border border-gray-900/10 p-0 text-left whitespace-normal shadow-2xl backdrop:bg-ink/50 backdrop:backdrop-blur-[2px]`}
     >
       {open && (
         <div className="flex flex-col">
@@ -389,7 +390,7 @@ export function Modal({
             <h2 id={titleId} className="font-display text-lg font-medium">
               {title}
             </h2>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Fechar">
+            <button onClick={onClose} className="text-gray-500 hover:text-gray-600" aria-label="Fechar">
               <X size={16} />
             </button>
           </header>
@@ -405,8 +406,49 @@ export function Modal({
   );
 }
 
+/**
+ * Janela modal de layout livre sobre <dialog> nativo: Esc e clique no fundo fecham, o foco fica preso nela e
+ * volta a quem abriu. Monte só enquanto aberta.
+ */
+export function Dialog({
+  onClose,
+  label,
+  testId,
+  className,
+  children,
+}: {
+  onClose(): void;
+  label: string;
+  testId?: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    // Fechar antes de sair da página devolve o foco.
+    return () => d.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={label}
+      data-testid={testId}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      className={`m-auto overflow-hidden rounded-lg bg-white p-0 shadow-2xl backdrop:bg-ink/50 ${className}`}
+    >
+      {children}
+    </dialog>
+  );
+}
+
 export const inputCls =
-  'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm placeholder:text-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none';
+  'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm placeholder:text-gray-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none';
 
 /** Marca: frasco dividido ao meio (controle | variação), metade papel e metade lima. */
 export function LogoMark({ size = 28 }: { size?: number }) {
@@ -560,7 +602,7 @@ export function Segmented<T extends string>({
           role="tab"
           aria-selected={value === id}
           onClick={() => onChange(id)}
-          className={`rounded-[5px] px-2.5 py-1 text-[13px] ${value === id ? 'bg-ink font-medium text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
+          className={`rounded-md px-2.5 py-1 text-[13px] ${value === id ? 'bg-ink font-medium text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
         >
           {text}
         </button>

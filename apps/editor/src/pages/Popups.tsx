@@ -58,7 +58,7 @@ function Preview({ p }: { p: Popup }) {
         {[0, 1, 2].map((i) => (
           <span key={i} className="h-2 w-2 rounded-full bg-gray-300" />
         ))}
-        <span className="ml-2 font-mono text-[10.5px] text-gray-400">seu-site.com</span>
+        <span className="ml-2 font-mono text-[11px] text-gray-500">seu-site.com</span>
       </div>
       {/* transform cria o contexto: o position:fixed do widget fica preso a esta caixa. */}
       <div ref={box} className="grid-paper relative h-80" style={{ transform: 'translateZ(0)' }}>
@@ -327,7 +327,9 @@ export function PopupsPage({ user }: { user: Me }) {
                   <th className="px-4 py-2.5 font-medium">Gatilho</th>
                   <th className="px-4 py-2.5 text-right font-medium">Exibições</th>
                   <th className="px-4 py-2.5 text-right font-medium">CTR</th>
-                  <th className="w-28" />
+                  <th className="w-28">
+                    <span className="sr-only">Ações</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-900/[0.06]">
@@ -337,7 +339,7 @@ export function PopupsPage({ user }: { user: Me }) {
                     <tr key={e.id} data-testid="popup-row">
                       <td className="px-4 py-3">
                         <span className="block font-medium text-ink">{e.name}</span>
-                        <span className="font-mono text-[11px] text-gray-400">
+                        <span className="font-mono text-[11px] text-gray-500">
                           {FORMATS.find((f) => f[0] === e.data.format)?.[1]}
                         </span>
                       </td>

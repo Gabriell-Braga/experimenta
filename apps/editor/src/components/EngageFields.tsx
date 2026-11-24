@@ -154,7 +154,7 @@ export function EngageFields<T extends EngageCommon>({
             <button
               onClick={() => set({ targeting: { ...tg, urls: tg.urls.filter((_, j) => j !== i) } })}
               aria-label="Remover"
-              className="text-gray-400 hover:text-signal"
+              className="text-gray-500 hover:text-signal"
             >
               <X size={14} />
             </button>

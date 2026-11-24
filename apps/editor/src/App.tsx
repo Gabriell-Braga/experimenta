@@ -1,5 +1,5 @@
 import type { CampaignType } from '@abtest/shared';
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import {
   ApiError,
   getExperiment,
@@ -9,43 +9,169 @@ import {
   type ExperimentRecord,
   type Me,
 } from './api';
-import { EditorView } from './EditorView';
 import { currentRoute, expParam, go, type Route } from './nav';
-import { ActivityPage } from './pages/Activity';
-import { ApprovalsPage } from './pages/Approvals';
-import { AudiencesPage } from './pages/Audiences';
-import { MentionsPage } from './pages/Comments';
-import { CohortsPage } from './pages/Cohorts';
-import { DashboardPage } from './pages/Dashboard';
-import { EventsPage } from './pages/Events';
-import { ExperimentList } from './pages/Experiments';
-import { FlagsPage } from './pages/Flags';
-import { FormsPage } from './pages/Forms';
-import { FunnelsPage } from './pages/Funnels';
-import { JourneysPage } from './pages/Journeys';
-import { HeatmapsPage, HeatmapViewer } from './pages/Heatmaps';
-import { InstallPage } from './pages/Install';
-import { AcceptInvite } from './pages/Invite';
-import { IntegrationsPage } from './pages/Integrations';
 import { Login } from './pages/Login';
-import { OptimizePage } from './pages/Optimize';
-import { PopupsPage } from './pages/Popups';
-import { PredictivePage } from './pages/Predictive';
-import { PrivacyPage } from './pages/Privacy';
-import { ProfilePage, ProfilesPage } from './pages/Profiles';
-import { SurveyReportPage, SurveysPage } from './pages/Surveys';
-import { RecordingPlayer, RecordingsPage } from './pages/Recordings';
-import { RecosPage } from './pages/Recos';
-import { SecurityPage, TotpGate } from './pages/Security';
-import { SegmentsPage } from './pages/Segments';
-import { SitesPage } from './pages/Sites';
-import { GroupsPage } from './pages/Groups';
-import { ReportPage } from './pages/Report';
-import { ServerExperimentPage } from './pages/ServerExperiment';
-import { TeamPage } from './pages/Team';
-import { TrustPage } from './pages/Trust';
 import { AppShell } from './shell';
-import { Button, Spinner } from './ui';
+import { Button, LoadingBlock, Spinner } from './ui';
+
+/**
+ * Cada tela vira um arquivo carregado na primeira vez que abre (o app era um arquivo só de 777 KB).
+ */
+function page<M, P>(load: () => Promise<M>, pick: (m: M) => ComponentType<P>) {
+  return lazy(() => load().then((m) => ({ default: pick(m) })));
+}
+const EditorView = page(
+  () => import('./EditorView'),
+  (m) => m.EditorView,
+);
+const ActivityPage = page(
+  () => import('./pages/Activity'),
+  (m) => m.ActivityPage,
+);
+const ApprovalsPage = page(
+  () => import('./pages/Approvals'),
+  (m) => m.ApprovalsPage,
+);
+const AudiencesPage = page(
+  () => import('./pages/Audiences'),
+  (m) => m.AudiencesPage,
+);
+const MentionsPage = page(
+  () => import('./pages/Comments'),
+  (m) => m.MentionsPage,
+);
+const CohortsPage = page(
+  () => import('./pages/Cohorts'),
+  (m) => m.CohortsPage,
+);
+const DashboardPage = page(
+  () => import('./pages/Dashboard'),
+  (m) => m.DashboardPage,
+);
+const EventsPage = page(
+  () => import('./pages/Events'),
+  (m) => m.EventsPage,
+);
+const ExperimentList = page(
+  () => import('./pages/Experiments'),
+  (m) => m.ExperimentList,
+);
+const FlagsPage = page(
+  () => import('./pages/Flags'),
+  (m) => m.FlagsPage,
+);
+const FormsPage = page(
+  () => import('./pages/Forms'),
+  (m) => m.FormsPage,
+);
+const FunnelsPage = page(
+  () => import('./pages/Funnels'),
+  (m) => m.FunnelsPage,
+);
+const JourneysPage = page(
+  () => import('./pages/Journeys'),
+  (m) => m.JourneysPage,
+);
+const HeatmapsPage = page(
+  () => import('./pages/Heatmaps'),
+  (m) => m.HeatmapsPage,
+);
+const HeatmapViewer = page(
+  () => import('./pages/Heatmaps'),
+  (m) => m.HeatmapViewer,
+);
+const InstallPage = page(
+  () => import('./pages/Install'),
+  (m) => m.InstallPage,
+);
+const AcceptInvite = page(
+  () => import('./pages/Invite'),
+  (m) => m.AcceptInvite,
+);
+const IntegrationsPage = page(
+  () => import('./pages/Integrations'),
+  (m) => m.IntegrationsPage,
+);
+const OptimizePage = page(
+  () => import('./pages/Optimize'),
+  (m) => m.OptimizePage,
+);
+const PopupsPage = page(
+  () => import('./pages/Popups'),
+  (m) => m.PopupsPage,
+);
+const PredictivePage = page(
+  () => import('./pages/Predictive'),
+  (m) => m.PredictivePage,
+);
+const PrivacyPage = page(
+  () => import('./pages/Privacy'),
+  (m) => m.PrivacyPage,
+);
+const ProfilePage = page(
+  () => import('./pages/Profiles'),
+  (m) => m.ProfilePage,
+);
+const ProfilesPage = page(
+  () => import('./pages/Profiles'),
+  (m) => m.ProfilesPage,
+);
+const SurveyReportPage = page(
+  () => import('./pages/Surveys'),
+  (m) => m.SurveyReportPage,
+);
+const SurveysPage = page(
+  () => import('./pages/Surveys'),
+  (m) => m.SurveysPage,
+);
+const RecordingPlayer = page(
+  () => import('./pages/Recordings'),
+  (m) => m.RecordingPlayer,
+);
+const RecordingsPage = page(
+  () => import('./pages/Recordings'),
+  (m) => m.RecordingsPage,
+);
+const RecosPage = page(
+  () => import('./pages/Recos'),
+  (m) => m.RecosPage,
+);
+const SecurityPage = page(
+  () => import('./pages/Security'),
+  (m) => m.SecurityPage,
+);
+const TotpGate = page(
+  () => import('./pages/Security'),
+  (m) => m.TotpGate,
+);
+const SegmentsPage = page(
+  () => import('./pages/Segments'),
+  (m) => m.SegmentsPage,
+);
+const SitesPage = page(
+  () => import('./pages/Sites'),
+  (m) => m.SitesPage,
+);
+const GroupsPage = page(
+  () => import('./pages/Groups'),
+  (m) => m.GroupsPage,
+);
+const ReportPage = page(
+  () => import('./pages/Report'),
+  (m) => m.ReportPage,
+);
+const ServerExperimentPage = page(
+  () => import('./pages/ServerExperiment'),
+  (m) => m.ServerExperimentPage,
+);
+const TeamPage = page(
+  () => import('./pages/Team'),
+  (m) => m.TeamPage,
+);
+const TrustPage = page(
+  () => import('./pages/Trust'),
+  (m) => m.TrustPage,
+);
 
 /** Telas dentro da moldura (menu lateral). Chave = `?view=`. */
 const PAGES: Record<string, (user: Me, route: Route) => ReactNode> = {
@@ -109,6 +235,14 @@ function FullPageSpinner({ label }: { label: string }) {
 const ssoError = takeSsoResult();
 
 export function App() {
+  return (
+    <Suspense fallback={<FullPageSpinner label="Carregando…" />}>
+      <Screens />
+    </Suspense>
+  );
+}
+
+function Screens() {
   const [user, setUser] = useState<Me | null | undefined>(undefined); // sessão no cookie: o /me diz se há
   const [exp, setExp] = useState(expParam);
   const [route, setRoute] = useState(currentRoute);
@@ -176,7 +310,7 @@ export function App() {
                   : view
         }
       >
-        {PAGES[view]!(user, route)}
+        <Suspense fallback={<LoadingBlock rows={6} />}>{PAGES[view]!(user, route)}</Suspense>
       </AppShell>
     );
   }

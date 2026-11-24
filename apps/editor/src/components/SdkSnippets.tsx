@@ -207,7 +207,7 @@ export function SdkSnippets({ input, size = 'sm' }: { input: SnippetInput; size?
       <Segmented value={lang} options={SDK_LANGS} onChange={choose} label="Linguagem do SDK" />
       <div className="relative mt-2">
         <pre
-          className={`overflow-x-auto rounded-md bg-ink p-3 pr-10 font-mono leading-relaxed text-[#e8e4da] ${size === 'md' ? 'text-[12px]' : 'text-[11.5px]'}`}
+          className={`rounded-md bg-ink p-3 pr-10 font-mono leading-relaxed break-words whitespace-pre-wrap text-[#e8e4da] ${size === 'md' ? 'text-[12px]' : 'text-[11.5px]'}`}
           data-testid="sdk-code"
         >
           {code}

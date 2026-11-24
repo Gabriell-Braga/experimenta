@@ -10,7 +10,9 @@ export interface EditContext {
   selected(): Element | null;
   select(el: Element | null): void;
   /** Envia um rascunho de operação ao app (o app numera, guarda e reaplica a variação). */
-  emit(draft: OperationDraft): void;
+  emit(draft: OperationDraft, original?: string): void;
+  /** Texto do site antes da variação, se ela mudou o texto deste elemento. */
+  original?(el: Element): string | undefined;
   prompt(kind: 'html' | 'image', title: string, initial?: string): Promise<string | null>;
 }
 
@@ -36,7 +38,7 @@ export function createEditing(ctx: EditContext) {
     null;
   let drag: { el: Element; anchor?: Element; position?: 'before' | 'after' | 'append' } | null = null;
   let swallowClick = false;
-  const resize = createResize(win, overlay.root, ctx.emit, targetOf);
+  const resize = createResize(win, overlay.root, (d) => ctx.emit(d), targetOf);
 
   // ---------- Edição de texto inline ----------
   const finishEdit = (commit: boolean) => {
@@ -48,7 +50,8 @@ export function createEditing(ctx: EditContext) {
     const before = Object.assign(doc.createElement('div'), { innerHTML: html });
     el.innerHTML = html; // volta ao original: a alteração chega pela variação reaplicada
     if (commit && value !== (hadChildren ? cleanHTML(before) : text))
-      ctx.emit(hadChildren ? { type: 'setHTML', target, value } : { type: 'setText', target, value });
+      if (hadChildren) ctx.emit({ type: 'setHTML', target, value });
+      else ctx.emit({ type: 'setText', target, value }, ctx.original?.(el));
     overlay.refresh();
   };
 

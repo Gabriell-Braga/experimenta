@@ -56,14 +56,21 @@ export function startAgent(win: Window, boot: AgentBoot, parent: Window = win.pa
   };
   setFrozen(true);
   let selected: Element | null = null;
+  /** Texto do site antes dos `setText` da variação aplicada. */
+  let originals = new WeakMap<Element, string>();
   let variation: { handle?: ApplyHandle; style?: HTMLStyleElement; script?: HTMLScriptElement } = {};
 
   const info = () => ({ version: AGENT_VERSION, url: win.location.href, title: doc.title });
 
+  const infoOf = (el: Element) => {
+    const originalText = originals.get(el);
+    return { ...elementInfo(el), ...(originalText === undefined ? {} : { originalText }) };
+  };
+
   const select = (el: Element | null) => {
     selected = el;
     overlay.setSelected(el, (anc) => select(anc));
-    peer.emit('selected', el ? elementInfo(el) : null);
+    peer.emit('selected', el ? infoOf(el) : null);
   };
 
   const ours = (e: Event) => e.composedPath().some((n) => overlay.contains(n));
@@ -73,7 +80,9 @@ export function startAgent(win: Window, boot: AgentBoot, parent: Window = win.pa
     overlay,
     selected: () => selected,
     select: (el) => select(el),
-    emit: (draft) => peer.emit('operation', { draft }),
+    emit: (draft, original) =>
+      peer.emit('operation', { draft, ...(original === undefined ? {} : { original }) }),
+    original: (el) => originals.get(el),
     prompt: (kind, title, initial = '') => peer.call('prompt', { kind, title, initial }),
   });
 
@@ -130,6 +139,11 @@ export function startAgent(win: Window, boot: AgentBoot, parent: Window = win.pa
       variation.style.setAttribute('data-abt-css', 'editor');
       doc.head.appendChild(variation.style);
     }
+    originals = new WeakMap();
+    for (const op of p.operations) {
+      const el = op.type === 'setText' ? resolveTarget(op.target, doc)?.el : null;
+      if (el) originals.set(el, el.textContent ?? '');
+    }
     variation.handle = applyOperations(p.operations, { root: doc, timeoutMs: 1500, persist: true });
     const report = await variation.handle.done;
     if (p.runJS && p.customJS) {
@@ -172,7 +186,7 @@ export function startAgent(win: Window, boot: AgentBoot, parent: Window = win.pa
         const el = selector ? doc.querySelector(selector) : null;
         select(el);
         el?.scrollIntoView?.({ block: 'center' });
-        return el ? elementInfo(el) : null;
+        return el ? infoOf(el) : null;
       },
       showHeatmap: (data) => {
         heatOn = true;

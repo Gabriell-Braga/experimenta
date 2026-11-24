@@ -35,6 +35,8 @@ export type Action =
   | { type: 'addOperations'; drafts: OperationDraft[] }
   /** Cria ou atualiza a operação equivalente (mesmo alvo + tipo [+ atributo]); setStyle faz merge das propriedades. */
   | { type: 'upsertOperation'; draft: OperationDraft; coalesceKey?: string }
+  /** Texto voltou ao original do site: tira as trocas de texto deste alvo (nada mudou). */
+  | { type: 'revertText'; target: OperationDraft['target']; coalesceKey?: string }
   | { type: 'updateOperation'; id: string; draft: OperationDraft }
   | { type: 'removeOperation'; id: string }
   | { type: 'moveOperation'; id: string; to: number }
@@ -377,6 +379,19 @@ export function reducer(s: EditorState, a: Action): EditorState {
             ...v,
             operations: v.operations.map((o) => (o === prev ? ({ ...next, ...keep(o) } as Operation) : o)),
           };
+        }),
+        a.coalesceKey,
+      );
+    }
+    case 'revertText': {
+      const inPage = onPage(s.experiment, currentPage(s)?.id);
+      return commit(
+        s,
+        editVariation(s, (v) => {
+          const rest = v.operations.filter(
+            (o) => !(o.type === 'setText' && o.target.selector === a.target.selector && inPage(o)),
+          );
+          return rest.length === v.operations.length ? v : { ...v, operations: renumber(rest) };
         }),
         a.coalesceKey,
       );

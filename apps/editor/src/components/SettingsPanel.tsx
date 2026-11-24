@@ -1,6 +1,15 @@
 import { MousePointerClick, X } from 'lucide-react';
-import { KeySchema, type Audience, type Experiment, type Goal, type UrlRule } from '@abtest/shared';
-import { useState, type Dispatch, type ReactNode } from 'react';
+import {
+  KeySchema,
+  NAME_MAX,
+  redirectProblem,
+  urlRuleProblem,
+  type Audience,
+  type Experiment,
+  type Goal,
+  type UrlRule,
+} from '@abtest/shared';
+import { useEffect, useState, type Dispatch, type ReactNode } from 'react';
 import { entities, type Entity } from '../api';
 import { describeRule } from '../pages/Audiences';
 import { canFunnel, uid, type Action } from '../store';
@@ -36,7 +45,7 @@ function AudiencePicker({ experiment, onChange }: { experiment: Experiment; onCh
             />
             <span className="min-w-0">
               <span className="block text-sm">{a.name}</span>
-              <span className="block truncate font-mono text-[10.5px] text-gray-500">
+              <span className="block truncate font-mono text-[11px] text-gray-500">
                 {a.data.rules.map(describeRule).join(a.data.match === 'all' ? ' e ' : ' ou ')}
               </span>
             </span>
@@ -82,6 +91,61 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'meta';
 
+/** Seletor que o navegador não aceita nunca casaria no site. */
+export function validSelector(s: string): boolean {
+  try {
+    document.createDocumentFragment().querySelector(s);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Meta já cadastrada com o mesmo tipo e alvo. */
+export const sameGoal = (goals: Goal[], type: Goal['type'], target: string) =>
+  goals.find((g) => g.type === type && goalTarget(g) === target);
+
+/** Valor da regra de URL: avisa do problema (regex inválida, vazia) enquanto digita e grava ao sair. */
+function RuleInput({
+  rule,
+  onCommit,
+  ...rest
+}: {
+  rule: UrlRule;
+  onCommit(value: string): void;
+  placeholder?: string;
+  autoFocus?: boolean;
+}) {
+  const [text, setText] = useState(rule.value);
+  const [touched, setTouched] = useState(!!rule.value);
+  useEffect(() => setText(rule.value), [rule.value]);
+  const problem = touched ? urlRuleProblem({ match: rule.match, value: text }) : '';
+  return (
+    <span className="min-w-0 flex-1">
+      <input
+        {...rest}
+        value={text}
+        aria-label="URL da regra"
+        aria-invalid={!!problem}
+        className={`${input} w-full ${problem ? 'border-red-500' : ''}`}
+        onChange={(e) => {
+          setTouched(true);
+          setText(e.target.value);
+        }}
+        onBlur={() => {
+          setTouched(true);
+          if (text !== rule.value) onCommit(text);
+        }}
+      />
+      {problem && (
+        <span role="alert" className="block text-xs text-red-600" data-testid="rule-error">
+          {problem}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function goalTarget(g: Goal): string {
   if (g.type === 'pageview') return g.url.value;
   if (g.type === 'custom') return g.event;
@@ -116,7 +180,12 @@ const changed = (v: Experiment['variations'][number]) =>
 
 /** O que falta para o passo estar completo ('' = completo). "Próximo" só avança com o passo completo. */
 export function stepMissing(e: Experiment, step: SettingsStep): string {
-  if (step === 'hypothesis') return e.hypothesis?.trim() ? '' : 'Escreva a hipótese do teste.';
+  if (step === 'hypothesis') {
+    if (!e.hypothesis?.trim()) return 'Escreva a hipótese do teste.';
+    const rules = [...e.segmentation.urls, ...(e.pages ?? []).map((p) => p.match)];
+    return rules.map(urlRuleProblem).find(Boolean) ?? '';
+  }
+  if (step === 'variation' && redirectProblem(e)) return redirectProblem(e);
   if (step === 'variation')
     return e.type === 'rollout' ||
       e.variations.slice(1).some(changed) ||
@@ -237,7 +306,7 @@ function FunnelSettings({
         <>
           {pages.map((p, i) => (
             <div key={p.id} className="flex items-center gap-1" data-testid="funnel-page-settings">
-              <span className="w-4 shrink-0 text-xs text-gray-400">{i + 1}</span>
+              <span className="w-4 shrink-0 text-xs text-gray-500">{i + 1}</span>
               <input
                 key={p.name}
                 defaultValue={p.name}
@@ -260,15 +329,9 @@ function FunnelSettings({
                 <option value="contains">contém</option>
                 <option value="regex">regex</option>
               </select>
-              <input
-                key={p.match.value}
-                defaultValue={p.match.value}
-                aria-label="URL da página"
-                className={`${input} min-w-0 flex-1`}
-                onBlur={(e) => {
-                  const value = e.target.value.trim();
-                  if (value && value !== p.match.value) patchPage(p.id, { match: { ...p.match, value } });
-                }}
+              <RuleInput
+                rule={p.match}
+                onCommit={(v) => v.trim() && patchPage(p.id, { match: { ...p.match, value: v.trim() } })}
               />
               <button
                 onClick={() => dispatch({ type: 'removePage', id: p.id })}
@@ -343,6 +406,7 @@ export function SettingsPanel({
               <input
                 key={experiment.name}
                 defaultValue={experiment.name}
+                maxLength={NAME_MAX}
                 className={input}
                 onBlur={(e) =>
                   e.target.value.trim() &&
@@ -418,6 +482,7 @@ export function SettingsPanel({
                 <div key={i} className="flex items-center gap-1">
                   <select
                     value={r.match}
+                    aria-label="Tipo de regra"
                     onChange={(e) =>
                       setUrls(
                         urls.map((u, j) =>
@@ -431,16 +496,11 @@ export function SettingsPanel({
                     <option value="contains">contém</option>
                     <option value="regex">regex</option>
                   </select>
-                  <input
-                    key={r.value}
-                    defaultValue={r.value}
+                  <RuleInput
+                    rule={r}
                     autoFocus={focusLast && !r.value && i === urls.length - 1}
                     placeholder="parte da URL, ex.: /produto/"
-                    className={`${input} min-w-0 flex-1`}
-                    onBlur={(e) =>
-                      e.target.value !== r.value &&
-                      setUrls(urls.map((u, j) => (j === i ? { ...u, value: e.target.value } : u)))
-                    }
+                    onCommit={(value) => setUrls(urls.map((u, j) => (j === i ? { ...u, value } : u)))}
                   />
                   <label className="flex items-center gap-0.5 text-xs" title="Excluir estas páginas">
                     <input
@@ -620,7 +680,7 @@ export function SettingsPanel({
                 <span className="min-w-0">
                   <b>{g.key}</b> <span className="text-xs text-gray-500">{GOAL_TYPES[g.type]}</span>
                   {i === 0 && (
-                    <span className="ml-1.5 font-mono text-[10px] text-brand-600 uppercase">primária</span>
+                    <span className="ml-1.5 font-mono text-[11px] text-brand-600 uppercase">primária</span>
                   )}
                   <code className="block truncate text-xs">{goalTarget(g)}</code>
                 </span>
@@ -676,6 +736,11 @@ export function SettingsPanel({
                   );
                   return;
                 }
+                const target = goal.value.trim();
+                if ((goal.type === 'click' || goal.type === 'formSubmit') && !validSelector(target))
+                  return setGoalError(`O seletor CSS "${target}" é inválido.`);
+                const dup = sameGoal(experiment.goals, goal.type, target);
+                if (dup) return setGoalError(`Essa meta já existe: "${dup.key}".`);
                 setGoalError('');
                 const key = slug(goal.name || goal.value);
                 const base = { id: uid('goal'), key };
@@ -684,18 +749,22 @@ export function SettingsPanel({
                     ? {
                         ...base,
                         type: 'pageview',
-                        url: { match: 'contains', value: goal.value, exclude: false },
+                        url: { match: 'contains', value: target, exclude: false },
                       }
                     : goal.type === 'custom'
-                      ? { ...base, type: 'custom', event: goal.value }
-                      : { ...base, type: goal.type, selector: goal.value };
+                      ? { ...base, type: 'custom', event: target }
+                      : { ...base, type: goal.type, selector: target };
                 patch({ goals: [...experiment.goals, g] });
                 setGoal({ type: goal.type, value: '', name: '' });
               }}
             >
               <select
                 value={goal.type}
-                onChange={(e) => setGoal({ ...goal, type: e.target.value as Goal['type'] })}
+                aria-label="Tipo da meta"
+                onChange={(e) => {
+                  setGoalError('');
+                  setGoal({ ...goal, type: e.target.value as Goal['type'] });
+                }}
                 className={input}
                 data-testid="goal-type"
               >
@@ -718,6 +787,8 @@ export function SettingsPanel({
                       ? 'nome do evento'
                       : 'seletor CSS'
                 }
+                aria-label="Alvo da meta"
+                aria-invalid={!!goalError}
                 className={input}
                 data-testid="goal-value"
               />
@@ -740,6 +811,7 @@ export function SettingsPanel({
               <input
                 value={goal.name}
                 onChange={(e) => setGoal({ ...goal, name: e.target.value })}
+                aria-label="Nome da meta (opcional)"
                 placeholder="nome da meta (opcional)"
                 className={input}
                 data-testid="goal-name"

@@ -145,7 +145,7 @@ export function FunnelEditor({
                 <button
                   onClick={() => setSteps(steps.filter((_, j) => j !== i))}
                   disabled={steps.length <= 2}
-                  className="text-gray-400 hover:text-signal disabled:opacity-30"
+                  className="text-gray-500 hover:text-signal disabled:opacity-30"
                   aria-label="Remover passo"
                 >
                   <X size={15} />
@@ -398,7 +398,7 @@ export function FunnelsPage({ user }: { user: Me }) {
                       )}
                       <div className="grid grid-cols-[minmax(120px,200px)_1fr_auto] items-center gap-3">
                         <span className="flex items-center gap-2 text-sm text-ink">
-                          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-sm bg-ink font-mono text-[10px] text-lime">
+                          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-sm bg-ink font-mono text-[11px] text-lime">
                             {i + 1}
                           </span>
                           <span className="truncate">{s.name}</span>
@@ -411,7 +411,7 @@ export function FunnelsPage({ user }: { user: Me }) {
                         </span>
                         <span className="tabular w-24 text-right font-mono text-xs">
                           {fmt.int(s.visitors)}{' '}
-                          <span className="text-gray-400">{fmt.pct(s.fromStart, 0)}</span>
+                          <span className="text-gray-500">{fmt.pct(s.fromStart, 0)}</span>
                         </span>
                       </div>
                       {s.dropoff > 0 && (

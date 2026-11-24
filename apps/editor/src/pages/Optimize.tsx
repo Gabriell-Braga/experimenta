@@ -53,7 +53,7 @@ const LEVEL: Record<string, string> = {
 function Tag({ label, value }: { label: string; value: string }) {
   return (
     <span
-      className={`rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide uppercase ${LEVEL[value] ?? ''}`}
+      className={`rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide uppercase ${LEVEL[value] ?? ''}`}
     >
       {label} {value}
     </span>
@@ -131,12 +131,12 @@ function ResultLine({ i }: { i: SavedIdea }) {
     };
   }, [i.id, i.result, i.experimentStatus]);
   if (!linked(i)) return <p className="text-xs text-gray-500">Sem teste ligado: sem resultado medido.</p>;
-  if (r === undefined) return <p className="text-xs text-gray-400">Calculando o resultado…</p>;
+  if (r === undefined) return <p className="text-xs text-gray-500">Calculando o resultado…</p>;
   if (!r) return <p className="text-xs text-gray-500">O teste ainda não tem dados.</p>;
   const [label, cls] = OUTCOME[r.outcome];
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-xs text-gray-700" data-testid="idea-result">
-      <span className={`rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${cls}`}>
+      <span className={`rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase ${cls}`}>
         {label}
       </span>
       {r.variation && <span>{r.variation}</span>}
@@ -224,7 +224,7 @@ function IdeaCard({
           // Alça: mostra que o cartão arrasta e é a alternativa por teclado (setas ← → mudam de coluna).
           <button
             type="button"
-            className="-ml-1 mt-0.5 shrink-0 cursor-grab rounded-sm p-0.5 text-gray-400 hover:bg-gray-100 hover:text-ink active:cursor-grabbing"
+            className="-ml-1 mt-0.5 shrink-0 cursor-grab rounded-sm p-0.5 text-gray-500 hover:bg-gray-100 hover:text-ink active:cursor-grabbing"
             title="Arraste para outra coluna (ou foque e use ← →)"
             aria-label={`Mover “${i.title}”: setas esquerda e direita mudam de coluna`}
             onKeyDown={(e) => {
@@ -265,7 +265,7 @@ function IdeaCard({
       {i.experimentId && (
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-gray-600">
           {i.experimentStatus === 'deleted' ? (
-            <span className="text-gray-400">Teste ligado foi excluído</span>
+            <span className="text-gray-500">Teste ligado foi excluído</span>
           ) : (
             <>
               <StatusBadge status={i.experimentStatus ?? 'draft'} />
@@ -384,7 +384,7 @@ function IdeaCard({
               <Trash2 size={14} aria-hidden="true" /> Descartar
             </Button>
           )}
-          <span className="label-mono w-full text-[10px] text-gray-400">
+          <span className="label-mono w-full text-[11px] text-gray-500">
             {i.source === 'manual' ? `por ${i.createdBy ?? 'equipe'}` : SOURCE[i.source]?.(i.model)} ·{' '}
             {timeAgo(i.createdAt)}
             {i.stageAt ? ` · nesta coluna ${timeAgo(i.stageAt)}` : ''}
@@ -725,7 +725,7 @@ export function OptimizePage({ user }: { user: Me }) {
   return (
     <>
       <PageHeader
-        eyebrow="Testes · IA"
+        eyebrow="Testes"
         title="Otimização por IA"
         description="Backlog de hipóteses: ideias da IA (a partir do que o painel encontrou) e da equipe, priorizadas por ICE, ligadas ao teste e ao resultado. E um piloto automático que cuida da alocação."
         actions={<Segmented label="Período" value={days} onChange={setDays} options={PERIODS} />}
@@ -817,7 +817,7 @@ export function OptimizePage({ user }: { user: Me }) {
                         {STAGE[stage].label}
                       </h2>
                       <span className="tabular font-mono text-xs text-gray-500">{list.length}</span>
-                      <span className="ml-auto truncate text-[11px] text-gray-400">
+                      <span className="ml-auto truncate text-[11px] text-gray-500">
                         {blocked && dragged ? blockedWhy(dragged) : STAGE[stage].help}
                       </span>
                     </header>
@@ -844,7 +844,7 @@ export function OptimizePage({ user }: { user: Me }) {
                       </p>
                     ) : (
                       !list.length && (
-                        <p className="px-1 py-6 text-center text-xs text-gray-400">
+                        <p className="px-1 py-6 text-center text-xs text-gray-500">
                           {canEdit ? 'Arraste uma ideia para cá.' : 'Nada aqui.'}
                         </p>
                       )

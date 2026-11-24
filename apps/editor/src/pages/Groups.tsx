@@ -196,7 +196,7 @@ function GroupEditor({
                 <button
                   type="button"
                   onClick={() => setList(list.filter((_, j) => j !== i))}
-                  className="text-gray-400 hover:text-signal"
+                  className="text-gray-500 hover:text-signal"
                   aria-label={`Tirar ${byId.get(e.id)?.name ?? e.id} do grupo`}
                 >
                   <X size={14} />
@@ -354,7 +354,7 @@ export function GroupsPage({ user }: { user: Me }) {
                               {e.name}
                             </button>
                           ) : (
-                            <span className="min-w-0 flex-1 truncate text-gray-400">{e.name}</span>
+                            <span className="min-w-0 flex-1 truncate text-gray-500">{e.name}</span>
                           )}
                           {e.exp && <StatusBadge status={e.exp.status} />}
                           <span
@@ -367,7 +367,7 @@ export function GroupsPage({ user }: { user: Me }) {
                           >
                             {e.percent}%
                             {e.exp && e.exp.traffic < 100 && (
-                              <span className="block text-[10.5px] text-gray-400">
+                              <span className="block text-[11px] text-gray-500">
                                 efetivo {Math.round(e.percent * e.exp.traffic) / 100}%
                               </span>
                             )}

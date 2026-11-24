@@ -109,7 +109,13 @@ function boot(config: PublishedConfig): App | undefined {
   // Insights (mapa de calor, frustração, formulários, gravação): só amostrados e nunca em QA.
   const hm = config.heatmap;
   const insights = insightsBoot(window, rt, sink, config);
-  if (hm?.sampleRate && !forced && sampled(rt.visitor.id, hm.sampleRate))
+  // `?ab_force=off` ainda é visita de teste: a página em que o QA foi desligado não é gravada.
+  if (
+    hm?.sampleRate &&
+    !forced &&
+    !/[?&]ab_force=/.test(location.search) &&
+    sampled(rt.visitor.id, hm.sampleRate)
+  )
     loadBundle(window, sibling('insights.js'), '__ABT_INSIGHTS__', insights);
   // Engajamento: só quando há pop-up/pesquisa publicado.
   if ((config.popups?.length || config.surveys?.length || config.recos?.length) && !forced)

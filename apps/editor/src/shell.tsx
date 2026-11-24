@@ -259,8 +259,30 @@ function NewAccountModal({ open, onClose }: { open: boolean; onClose(): void }) 
   );
 }
 
+/** Menu suspenso: clique fora fecha; Esc fecha e devolve o foco ao botão que abriu. */
+function useDismiss(open: boolean, close: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && close();
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      close();
+      ref.current?.querySelector<HTMLElement>('[aria-haspopup=menu]')?.focus();
+    };
+    addEventListener('mousedown', outside);
+    addEventListener('keydown', esc);
+    return () => {
+      removeEventListener('mousedown', outside);
+      removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return ref;
+}
+
 function UserMenu({ user }: { user: Me }) {
   const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
   const [account, setAccount] = useState(false);
   const initials = user.name
     .split(' ')
@@ -269,7 +291,7 @@ function UserMenu({ user }: { user: Me }) {
     .join('')
     .toUpperCase();
   return (
-    <div className="relative">
+    <div ref={ref} className="relative">
       {open && (
         <div
           role="menu"
@@ -318,7 +340,7 @@ function UserMenu({ user }: { user: Me }) {
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm text-white">{user.name}</span>
-          <span className="block truncate font-mono text-[10.5px] text-white/45">{user.email}</span>
+          <span className="block truncate text-[11px] text-white/60">{user.email}</span>
         </span>
       </button>
       <AccountSettingsModal open={account} onClose={() => setAccount(false)} />
@@ -334,20 +356,9 @@ function WorkspaceSwitcher({ user }: { user: Me }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useDismiss(open, () => setOpen(false));
   const accounts = user.accounts ?? [];
   const current = accounts.find((a) => a.id === user.accountId);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    addEventListener('mousedown', close);
-    addEventListener('keydown', esc);
-    return () => {
-      removeEventListener('mousedown', close);
-      removeEventListener('keydown', esc);
-    };
-  }, [open]);
   const switchTo = async (id: string) => {
     try {
       await switchAccount(id);
@@ -366,9 +377,7 @@ function WorkspaceSwitcher({ user }: { user: Me }) {
         data-testid="workspace-menu"
       >
         <span className="min-w-0 flex-1">
-          <span className="block font-mono text-[9.5px] tracking-[0.12em] text-white/35 uppercase">
-            Workspace
-          </span>
+          <span className="block text-[11px] tracking-[0.08em] text-white/60 uppercase">Workspace</span>
           <span className="block truncate text-sm text-white" data-testid="current-account">
             {current?.name ?? user.accountId}
           </span>
@@ -393,7 +402,7 @@ function WorkspaceSwitcher({ user }: { user: Me }) {
               {a.id === user.accountId ? (
                 <Check size={14} className="text-brand-600" aria-hidden="true" />
               ) : (
-                <span className="text-[11px] text-gray-400">{a.role}</span>
+                <span className="text-[11px] text-gray-500">{a.role}</span>
               )}
             </button>
           ))}
@@ -473,16 +482,23 @@ export function AppShell({ user, view, children }: { user: Me; view: string; chi
     });
   const badges = useBadges(user);
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLElement>(null);
   useEffect(() => {
     setMobileOpen(false);
     if (activeGroup)
       setClosed((prev) =>
         prev.has(activeGroup) ? new Set([...prev].filter((l) => l !== activeGroup)) : prev,
       );
-    // Item ativo sempre à vista quando o menu rola.
-    requestAnimationFrame(() =>
-      scroller.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' }),
-    );
+    // Item ativo sempre à vista quando o menu rola. Sem `scrollIntoView`: no Chrome ele muda de onde o Tab parte
+    // e o primeiro Tab pularia o "Pular para o conteúdo".
+    requestAnimationFrame(() => {
+      const box = scroller.current;
+      const item = box?.querySelector('[aria-current=page]')?.getBoundingClientRect();
+      if (!box || !item) return;
+      const b = box.getBoundingClientRect();
+      if (item.top < b.top) box.scrollTop -= b.top - item.top + 20;
+      else if (item.bottom > b.bottom) box.scrollTop += item.bottom - b.bottom + 20;
+    });
   }, [view, activeGroup]);
   const sidebar = (
     <nav className="flex h-full flex-col bg-ink text-white" aria-label="Módulos">
@@ -505,7 +521,7 @@ export function AppShell({ user, view, children }: { user: Me; view: string; chi
                 <button
                   onClick={() => toggle(g.label)}
                   aria-expanded={open}
-                  className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 font-mono text-[10px] tracking-[0.12em] uppercase hover:text-white/70 ${hasActive && !open ? 'text-lime' : 'text-white/35'}`}
+                  className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[11px] tracking-[0.08em] uppercase hover:text-white/80 ${hasActive && !open ? 'text-lime' : 'text-white/60'}`}
                 >
                   {g.label}
                   <ChevronDown
@@ -527,7 +543,7 @@ export function AppShell({ user, view, children }: { user: Me; view: string; chi
                         }}
                         aria-current={active ? 'page' : undefined}
                         data-testid={`nav-${v}`}
-                        className={`group relative flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-[13.5px] ${active ? 'bg-white/[0.08] text-white' : 'text-white/60 hover:bg-white/[0.04] hover:text-white'}`}
+                        className={`group relative flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-[13.5px] ${active ? 'bg-white/[0.08] text-white' : 'text-white/70 hover:bg-white/[0.04] hover:text-white'}`}
                       >
                         {active && (
                           <span className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r bg-lime" />
@@ -535,12 +551,12 @@ export function AppShell({ user, view, children }: { user: Me; view: string; chi
                         <Icon
                           size={16}
                           aria-hidden="true"
-                          className={active ? 'text-lime' : 'text-white/45 group-hover:text-white/80'}
+                          className={active ? 'text-lime' : 'text-white/60 group-hover:text-white/80'}
                         />
                         {label}
                         {!!badges[v] && (
                           <span
-                            className="ml-auto rounded-full bg-lime px-1.5 font-mono text-[10.5px] font-semibold text-ink"
+                            className="ml-auto rounded-full bg-lime px-1.5 text-[11px] font-semibold text-ink"
                             aria-label={`${badges[v]} novos`}
                             data-testid={`nav-badge-${v}`}
                           >
@@ -563,6 +579,17 @@ export function AppShell({ user, view, children }: { user: Me; view: string; chi
   );
   return (
     <div className="flex min-h-full">
+      <a
+        href="#conteudo"
+        onClick={(e) => {
+          e.preventDefault();
+          content.current?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-lime focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ink"
+        data-testid="skip-link"
+      >
+        Pular para o conteúdo
+      </a>
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 md:block">{sidebar}</aside>
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
@@ -577,7 +604,14 @@ export function AppShell({ user, view, children }: { user: Me; view: string; chi
           </button>
           <Logo />
         </div>
-        <main className="mx-auto max-w-[1180px] px-4 py-8 sm:px-8">{children}</main>
+        <main
+          ref={content}
+          id="conteudo"
+          tabIndex={-1}
+          className="mx-auto max-w-[1180px] px-4 py-8 outline-none sm:px-8"
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

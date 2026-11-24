@@ -201,7 +201,7 @@ export function HeatmapPanel({
                   ))}
                 </ol>
               ) : (
-                <p className="text-xs text-gray-400">Nada registrado nesta página.</p>
+                <p className="text-xs text-gray-500">Nada registrado nesta página.</p>
               )}
             </div>
           )}

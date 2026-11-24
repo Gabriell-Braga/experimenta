@@ -95,6 +95,8 @@ export function RecordingsPage({ params }: { params: URLSearchParams }) {
   const [eventName, setEventName] = useState('');
   const [segment, setSegment] = useState('');
   const { data: segments } = useLoad(() => entities.list<unknown>('segment'), []);
+  // Visitas do modo QA e de pré-visualização ficam fora da lista até pedir.
+  const [showQa, setShowQa] = useState(false);
   const visitorId = params.get('visitor') ?? undefined;
   useEffect(() => {
     document.title = 'Gravações · Experimenta';
@@ -122,6 +124,7 @@ export function RecordingsPage({ params }: { params: URLSearchParams }) {
     all &&
     withoutDomains(all, firstPage, hidden).filter(
       (r) =>
+        (showQa || !r.qa) &&
         (!utm || utmLabel(r) === utm) &&
         (!country || r.country === country) &&
         (!region || r.region === region) &&
@@ -135,56 +138,50 @@ export function RecordingsPage({ params }: { params: URLSearchParams }) {
     all: string,
     options: [string, string][],
   ) => (
-    <select value={value} onChange={(e) => set(e.target.value)} className={selectCls} aria-label={label}>
-      <option value="">{all}</option>
-      {options.map(([v, l]) => (
-        <option key={v} value={v}>
-          {l}
-        </option>
-      ))}
-    </select>
+    <label className="block">
+      <span className="mb-1 block text-xs text-gray-600">{label}</span>
+      <select value={value} onChange={(e) => set(e.target.value)} className={selectCls}>
+        <option value="">{all}</option>
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
   );
+  const qaCount = all?.filter((r) => r.qa).length ?? 0;
   const rate = settings?.heatmapSampleRate ?? settings?.defaultHeatmapSampleRate;
 
   return (
     <>
       <PageHeader
         eyebrow="Insights"
-        title="Gravações de sessão"
+        title="Gravações"
         description={`Assista à visita como o visitante viu: cliques, scroll, navegação e frustração. Campos de formulário sempre mascarados. ${rate == null ? '' : ` Amostragem: ${Math.round(rate * 1000) / 10}% das sessões gravadas${settings?.heatmapSampleRate == null ? ' (padrão do servidor)' : ''}.`}`}
         actions={<Segmented label="Período" value={days} onChange={setDays} options={PERIODS} />}
       />
-      <div className="mt-5 flex flex-wrap items-center gap-2.5">
-        <select
-          value={device}
-          onChange={(e) => setDevice(e.target.value)}
-          className={selectCls}
-          aria-label="Dispositivo"
-        >
-          <option value="">Todos os dispositivos</option>
-          <option value="desktop">Desktop</option>
-          <option value="tablet">Tablet</option>
-          <option value="mobile">Celular</option>
-        </select>
-        <input
-          value={page}
-          onChange={(e) => setPage(e.target.value)}
-          placeholder="Visitou a página… (ex.: /checkout)"
-          className={`${inputCls} max-w-64`}
-          aria-label="Página visitada"
-        />
-        <select
-          value={minSeconds}
-          onChange={(e) => setMinSeconds(e.target.value)}
-          className={selectCls}
-          aria-label="Duração mínima"
-        >
-          <option value="">Qualquer duração (inclui as de 0:00)</option>
-          <option value="10">10 s ou mais</option>
-          <option value="30">30 s ou mais</option>
-          <option value="60">1 min ou mais</option>
-          <option value="300">5 min ou mais</option>
-        </select>
+      <div className="mt-5 flex flex-wrap items-end gap-2.5">
+        {filterSelect('Dispositivo', device, setDevice, 'Todos os dispositivos', [
+          ['desktop', 'Desktop'],
+          ['tablet', 'Tablet'],
+          ['mobile', 'Celular'],
+        ])}
+        <label className="block w-64 max-w-full">
+          <span className="mb-1 block text-xs text-gray-600">Página visitada</span>
+          <input
+            value={page}
+            onChange={(e) => setPage(e.target.value)}
+            placeholder="Ex.: /checkout"
+            className={inputCls}
+          />
+        </label>
+        {filterSelect('Duração mínima', minSeconds, setMinSeconds, 'Qualquer duração (inclui as de 0:00)', [
+          ['10', '10 s ou mais'],
+          ['30', '30 s ou mais'],
+          ['60', '1 min ou mais'],
+          ['300', '5 min ou mais'],
+        ])}
         {filterSelect(
           'Comportamento',
           behavior,
@@ -234,6 +231,17 @@ export function RecordingsPage({ params }: { params: URLSearchParams }) {
           </Button>
         )}
       </div>
+      {qaCount > 0 && (
+        <label className="mt-3 flex w-fit items-center gap-2 text-xs text-gray-600">
+          <input
+            type="checkbox"
+            checked={showQa}
+            onChange={(e) => setShowQa(e.target.checked)}
+            data-testid="show-qa"
+          />
+          Mostrar visitas de teste ({qaCount}): modo QA e pré-visualização
+        </label>
+      )}
       {all && (
         <DomainFilter
           className="mt-3"
@@ -272,6 +280,11 @@ export function RecordingsPage({ params }: { params: URLSearchParams }) {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2 text-sm font-medium text-ink">
                           <span className="truncate">{path(r.pages[0] ?? '')}</span>
+                          {r.qa && (
+                            <span className="shrink-0 rounded-sm bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800">
+                              QA
+                            </span>
+                          )}
                           {r.pages.length > 1 && (
                             <span className="shrink-0 font-mono text-[11px] font-normal text-gray-500">
                               +{r.pages.length - 1} página{r.pages.length > 2 ? 's' : ''}
@@ -376,6 +389,8 @@ export function RecordingPlayer({ id }: { id: string }) {
           root: host.current,
           // Pular inatividade é nosso (`inactiveGaps`): o do rrweb quase nunca dispara.
           skipInactive: false,
+          // Pausado, o rrweb congelava a animação de entrada no 1º quadro (opacidade 0): o slide do carrossel sumia.
+          pauseAnimation: false,
           showWarning: false,
           mouseTail: { strokeStyle: '#d4f15b', lineWidth: 3 },
           triggerFocus: false,
@@ -589,7 +604,7 @@ export function RecordingPlayer({ id }: { id: string }) {
                     onClick={() => seek(at)}
                     className={`flex w-full items-start gap-2.5 px-4 py-1.5 text-left text-[13px] hover:bg-gray-50 ${Math.abs(at - t) < 1000 ? 'bg-lime-soft/50' : ''}`}
                   >
-                    <span className="tabular mt-0.5 w-10 shrink-0 font-mono text-[11px] text-gray-400">
+                    <span className="tabular mt-0.5 w-10 shrink-0 font-mono text-[11px] text-gray-500">
                       {fmt.dur(at)}
                     </span>
                     <Icon size={14} className="mt-0.5 shrink-0" style={{ color }} aria-hidden="true" />
@@ -606,7 +621,7 @@ export function RecordingPlayer({ id }: { id: string }) {
                 </li>
               );
             })}
-            {!marks.length && <li className="px-4 text-xs text-gray-400">Sem eventos nesta sessão.</li>}
+            {!marks.length && <li className="px-4 text-xs text-gray-500">Sem eventos nesta sessão.</li>}
           </ol>
         </aside>
       </div>

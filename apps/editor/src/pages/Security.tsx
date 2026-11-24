@@ -331,7 +331,7 @@ function SessionsCard() {
           ))}
         {list?.map((s) => (
           <li key={s.id} className="flex items-center gap-3 px-4 py-3 text-sm" data-testid="session">
-            <MonitorSmartphone size={16} className="shrink-0 text-gray-400" aria-hidden="true" />
+            <MonitorSmartphone size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium text-ink">
                 {device(s.userAgent)}{' '}

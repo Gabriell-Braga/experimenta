@@ -22,6 +22,8 @@ const ChunkSchema = z.object({
 });
 
 const MAX_CHUNK = 1024 * 1024;
+/** Página aberta com parâmetro de teste interno: visita de QA, não de visitante. */
+const QA_URL = /[?&](ab_force|abt_preview)=/;
 
 function utmOf(url: string): { source?: string; medium?: string; campaign?: string } {
   try {
@@ -146,7 +148,7 @@ export function recordingRoutes(app: Api, repo: Repo) {
         .filter((r) => !inSegment || inSegment.has(r.visitorId))
         .map((r) => {
           const { _first, ...s } = stats.get(r.sessionId) ?? empty();
-          return { ...r, ...s };
+          return { ...r, ...s, qa: r.pages.some((p) => QA_URL.test(p)) };
         })
         .filter(
           (r) =>

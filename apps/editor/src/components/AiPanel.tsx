@@ -44,6 +44,9 @@ export function takeIdeaSeed(expId: string): IdeaSeed | null {
   }
 }
 
+/** Tempo típico da geração (medido em produção: ~25 s). */
+const AI_TYPICAL_S = 30;
+
 interface Props {
   /** Por que não dá para gerar agora (sem conexão, página fora do funil...). */
   blocked?: string;
@@ -75,6 +78,13 @@ export function AiPanel({
   const [prompt, setPrompt] = useState(() => seed?.change.slice(0, AI_PROMPT_MAX) ?? '');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!loading) return;
+    setSeconds(0);
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [loading]);
 
   const generate = async () => {
     if (loading || !prompt.trim() || blocked) return;
@@ -157,8 +167,30 @@ export function AiPanel({
         onClick={generate}
         data-testid="ai-generate"
       >
-        <Sparkles size={14} aria-hidden="true" /> Gerar alterações
+        <Sparkles size={14} aria-hidden="true" /> {loading ? 'Gerando…' : 'Gerar alterações'}
       </Button>
+      {loading && (
+        <div data-testid="ai-progress">
+          {/* Estimativa pelo tempo típico; para em 95% até a resposta chegar. */}
+          <div
+            role="progressbar"
+            aria-label="Gerando alterações"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.min(95, Math.round((seconds / AI_TYPICAL_S) * 95))}
+            className="h-1.5 overflow-hidden rounded-full bg-gray-100"
+          >
+            <div
+              className="h-full bg-brand-500 transition-[width] duration-1000 ease-linear"
+              style={{ width: `${Math.min(95, (seconds / AI_TYPICAL_S) * 95)}%` }}
+            />
+          </div>
+          <p className="mt-1 text-xs text-gray-600">
+            {seconds} s ·{' '}
+            {seconds <= AI_TYPICAL_S ? `costuma levar até ${AI_TYPICAL_S} s` : 'demorando mais que o normal'}
+          </p>
+        </div>
+      )}
       <p className="text-xs text-gray-500">
         A IA lê os elementos visíveis desta página e só propõe texto, estilo, alguns atributos, imagem, ordem
         e visibilidade; nunca HTML ou JavaScript. Nada entra na variação antes de você aplicar.
@@ -206,7 +238,7 @@ export function AiPanel({
             </p>
           )}
           <footer className="flex items-center gap-2 border-t border-brand-200 px-3 py-2">
-            <span className="flex-1 truncate text-xs text-gray-400" title={preview.model}>
+            <span className="flex-1 truncate text-xs text-gray-500" title={preview.model}>
               {preview.source === 'claude' ? 'Claude' : preview.model}
             </span>
             <Button size="sm" variant="ghost" onClick={() => onPreview(null)} data-testid="ai-discard">

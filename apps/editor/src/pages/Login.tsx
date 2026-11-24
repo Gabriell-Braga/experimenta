@@ -11,10 +11,10 @@ function SampleResult() {
   return (
     <div className="w-full max-w-sm rounded-lg border border-white/10 bg-white/[0.04] p-4 backdrop-blur">
       <div className="flex items-center justify-between">
-        <p className="font-mono text-[10px] tracking-[0.12em] text-white/40 uppercase">
+        <p className="font-mono text-[11px] tracking-[0.12em] text-white/40 uppercase">
           checkout · conversão
         </p>
-        <span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink">
+        <span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink">
           97% de chance de vencer
         </span>
       </div>
@@ -23,7 +23,7 @@ function SampleResult() {
           <li key={tag}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="flex items-center gap-2 text-white/85">
-                <span className="grid h-5 min-w-5 place-items-center rounded-sm bg-white/10 px-1 font-mono text-[10px]">
+                <span className="grid h-5 min-w-5 place-items-center rounded-sm bg-white/10 px-1 font-mono text-[11px]">
                   {tag}
                 </span>
                 {name}

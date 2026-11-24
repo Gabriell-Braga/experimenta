@@ -26,8 +26,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import {
-  API_URL,
   type ApiKey,
+  CDN_URL,
   apiKeys,
   crm,
   type CrmView,
@@ -269,7 +269,7 @@ function NativeIntegrations({ canEdit }: { canEdit: boolean }) {
 function Platforms({ user }: { user: Me }) {
   const toast = useToast();
   const [tab, setTab] = useState<'shopify' | 'wordpress'>('shopify');
-  const url = scriptUrl(API_URL, user.accountId);
+  const url = scriptUrl(CDN_URL, user.accountId);
   const download = async () => {
     try {
       await downloadWordpressPlugin(url);
@@ -301,7 +301,7 @@ function Platforms({ user }: { user: Me }) {
               <code className="font-mono text-xs">&lt;head&gt;</code>. Identifica o cliente logado (e-mail no
               perfil, usado pelos CRMs) e o produto visto.
             </p>
-            <CodeBlock code={shopifyTheme(API_URL, user.accountId)} testId="shopify-theme" />
+            <CodeBlock code={shopifyTheme(CDN_URL, user.accountId)} testId="shopify-theme" />
           </div>
           <div>
             <p className="mb-2">
@@ -310,7 +310,7 @@ function Platforms({ user }: { user: Me }) {
               evento <code className="font-mono text-xs">purchase</code> com o valor e como conversão das
               metas &quot;evento customizado <code className="font-mono text-xs">purchase</code>&quot;.
             </p>
-            <CodeBlock code={shopifyPixel(API_URL, user.accountId)} testId="shopify-pixel" />
+            <CodeBlock code={shopifyPixel(CDN_URL, user.accountId)} testId="shopify-pixel" />
           </div>
         </div>
       ) : (
@@ -382,7 +382,7 @@ function FieldMap({
                 className={`${inputCls} w-24 font-mono text-xs`}
               />
             )}
-            <span className="text-gray-400" aria-hidden="true">
+            <span className="text-gray-500" aria-hidden="true">
               →
             </span>
             <input
@@ -837,6 +837,7 @@ function Webhooks({ canEdit }: { canEdit: boolean }) {
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
+            aria-label="URL do webhook"
             placeholder="https://seu-sistema.com/webhooks/experimenta"
             className={`${inputCls} font-mono text-xs`}
             data-testid="webhook-url"
@@ -913,7 +914,7 @@ function ApiKeys() {
           ))}
         {list?.map((k) => (
           <li key={k.id} className="flex items-center gap-3 py-2.5 text-sm">
-            <KeyRound size={14} className="text-gray-400" aria-hidden="true" />
+            <KeyRound size={14} className="text-gray-500" aria-hidden="true" />
             <span className="flex-1">
               {k.name} <code className="font-mono text-xs text-gray-500">{k.prefix}…</code>
             </span>
@@ -922,7 +923,7 @@ function ApiKeys() {
             <Button
               size="sm"
               variant="ghost"
-              aria-label="Revogar"
+              aria-label={`Revogar ${k.name}`}
               onClick={() => apiKeys.revoke(k.id).then(reload)}
             >
               <Trash2 size={14} />
@@ -934,12 +935,14 @@ function ApiKeys() {
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
+          aria-label="Nome da chave"
           placeholder="Ex.: BI, backend"
           className={inputCls}
         />
         <select
           value={role}
           onChange={(e) => setRole(e.target.value as ApiKey['role'])}
+          aria-label="Permissão da chave"
           className={selectCls}
         >
           <option value="viewer">Leitura</option>

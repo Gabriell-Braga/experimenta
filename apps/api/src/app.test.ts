@@ -130,6 +130,10 @@ describe('autenticação', () => {
       headers: { origin: APP, 'access-control-request-method': 'GET' },
     });
     expect(ok.headers.get('access-control-allow-origin')).toBe(APP);
+    // Todo método usado pelo editor passa no preflight (Arquivar/Iniciar/Pausar da lista usam PATCH).
+    expect(ok.headers.get('access-control-allow-methods')?.split(',')).toEqual(
+      expect.arrayContaining(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']),
+    );
   });
 });
 

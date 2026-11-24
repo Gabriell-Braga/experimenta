@@ -49,7 +49,7 @@ export function ChangesPanel({
           onMouseEnter={() => onHighlight(op.target.selector)}
           onMouseLeave={() => onHighlight(null)}
         >
-          <span className="mt-0.5 w-5 shrink-0 text-xs text-gray-400">{i + 1}</span>
+          <span className="mt-0.5 w-5 shrink-0 text-xs text-gray-500">{i + 1}</span>
           <button className="min-w-0 flex-1 text-left" onClick={() => onSelect(op.target.selector)}>
             <span className="block truncate" data-testid="change-desc">
               {describeOperation(op)}

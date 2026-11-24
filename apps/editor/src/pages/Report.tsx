@@ -67,7 +67,7 @@ export function VerdictTag({ v, collecting }: { v: Verdict; collecting?: boolean
     collecting && v !== 'baseline' ? ['Coletando', 'bg-gray-100 text-gray-600'] : VERDICT[v];
   return (
     <span
-      className={`rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide uppercase ${cls}`}
+      className={`rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide uppercase ${cls}`}
     >
       {label}
     </span>
@@ -122,7 +122,7 @@ function IntervalStrip({
 }
 
 function Probability({ p }: { p: number | null }) {
-  if (p === null) return <span className="text-gray-400">n/d</span>;
+  if (p === null) return <span className="text-gray-500">n/d</span>;
   const tone = p >= 0.95 ? 'bg-brand-500' : p <= 0.05 ? 'bg-signal' : 'bg-gray-400';
   return (
     <span className="flex items-center gap-2">
@@ -184,7 +184,7 @@ function GoalTable({ goal, names, ready }: { goal: GoalReport; names: string[]; 
                   <VerdictTag v={a.verdict} collecting={!ready} />
                   {a.guardrailViolated && (
                     <span
-                      className="flex items-center gap-1 font-mono text-[10px] text-signal uppercase"
+                      className="flex items-center gap-1 font-mono text-[11px] text-signal uppercase"
                       title="Piora uma meta de guarda: não é declarada vencedora"
                       data-testid="guardrail-tag"
                     >
@@ -211,20 +211,20 @@ function GoalTable({ goal, names, ready }: { goal: GoalReport; names: string[]; 
               <td className="tabular px-3 py-2.5 text-right font-mono text-xs">
                 <span
                   className={
-                    a.lift === null ? 'text-gray-400' : a.lift > 0 ? 'text-brand-700' : 'text-signal'
+                    a.lift === null ? 'text-gray-500' : a.lift > 0 ? 'text-brand-700' : 'text-signal'
                   }
                 >
                   {signedPct(a.lift)}
                 </span>
                 {seq
                   ? a.sequential && (
-                      <span className="block text-[10px] text-gray-400" title="Intervalo sempre válido (95%)">
+                      <span className="block text-[11px] text-gray-500" title="Intervalo sempre válido (95%)">
                         {signedPct(a.sequential.liftLow, 0)} a {signedPct(a.sequential.liftHigh, 0)}
                       </span>
                     )
                   : a.liftLow !== null && (
                       <span
-                        className="block text-[10px] text-gray-400"
+                        className="block text-[11px] text-gray-500"
                         title="Intervalo de credibilidade de 95% da melhoria (bayesiano)"
                       >
                         {signedPct(a.liftLow, 0)} a {signedPct(a.liftHigh, 0)}
@@ -818,10 +818,10 @@ export function ReportPage({ id, params, user }: { id: string; params: URLSearch
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate text-sm font-medium text-ink">{g.goalKey}</span>
                         {g.primary && (
-                          <span className="font-mono text-[10px] text-brand-600 uppercase">primária</span>
+                          <span className="font-mono text-[11px] text-brand-600 uppercase">primária</span>
                         )}
                         {g.guardrail && (
-                          <span className="font-mono text-[10px] text-gray-500 uppercase">guarda</span>
+                          <span className="font-mono text-[11px] text-gray-500 uppercase">guarda</span>
                         )}
                       </span>
                       <span className="tabular font-mono text-[11px] text-gray-500">
@@ -875,7 +875,7 @@ export function ReportPage({ id, params, user }: { id: string; params: URLSearch
                                     </span>
                                   )}
                                   {a.probBeatControl !== null && (
-                                    <span className="block text-[10px] text-gray-400">
+                                    <span className="block text-[11px] text-gray-500">
                                       {prob(a.probBeatControl)} chance
                                     </span>
                                   )}

@@ -55,6 +55,18 @@ const HELP: Record<Metric, string> = {
   dropoffRate: 'Entre quem desistiu, em que campo parou. O campo com mais abandono é o principal suspeito.',
 };
 
+/** "#newsletter-form" → "Newsletter"; sem id próprio, pelos campos: "Formulário com nome, email". */
+export function formName(selector: string, fields: { name: string }[]): string {
+  const id = /#([\w-]+)$/.exec(selector)?.[1];
+  const words = id
+    ?.split(/[-_]+/)
+    .filter((w) => w && !/^(form|formulario)$/i.test(w))
+    .join(' ');
+  if (words) return words[0]!.toUpperCase() + words.slice(1);
+  const names = fields.slice(0, 3).map((f) => f.name);
+  return names.length ? `Formulário com ${names.join(', ')}` : 'Formulário';
+}
+
 const path = (u: string) => u.replace(/^https?:\/\/[^/]+/, '') || '/';
 const ms = (n: number) =>
   n >= 1000 ? `${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s` : `${n} ms`;
@@ -166,9 +178,14 @@ export function FormsPage() {
                   className={`block w-full rounded-md border px-3 py-2.5 text-left ${active ? 'border-ink bg-white' : 'border-gray-900/10 bg-white/50 hover:bg-white'}`}
                   data-testid="form-item"
                 >
-                  <span className="block truncate font-mono text-[12px] text-ink">{r.form}</span>
-                  <span className="block truncate text-xs text-gray-500">{path(r.page)}</span>
-                  <span className="tabular mt-1 block font-mono text-[11px] text-gray-600">
+                  <span className="block truncate text-sm font-medium text-ink">
+                    {formName(r.form, r.fields)}
+                  </span>
+                  <span className="block truncate text-xs text-gray-600">{path(r.page)}</span>
+                  <span className="block truncate font-mono text-[11px] text-gray-500" title={r.form}>
+                    {r.form}
+                  </span>
+                  <span className="tabular mt-1 block text-[11px] text-gray-600">
                     {fmt.int(r.landed)} → {fmt.int(r.interacted)} →{' '}
                     <b className="text-brand-700">{fmt.int(r.submitted)}</b>
                   </span>
@@ -177,7 +194,7 @@ export function FormsPage() {
             })}
           </aside>
           <div className="min-w-0 space-y-5">
-            <Card title={`${current.form} · ${path(current.page)}`}>
+            <Card title={`${formName(current.form, current.fields)} · ${path(current.page)}`}>
               <FormFunnel f={current} />
               <p className="mt-4 text-sm text-gray-600">
                 {current.interacted - current.submitted > 0 ? (
@@ -203,7 +220,7 @@ export function FormsPage() {
                   key: f.name,
                   label: (
                     <span>
-                      {f.name} <span className="font-mono text-[10px] text-gray-400">{f.kind}</span>
+                      {f.name} <span className="font-mono text-[11px] text-gray-500">{f.kind}</span>
                     </span>
                   ),
                   value: f[metric],

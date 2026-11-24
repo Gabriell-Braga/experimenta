@@ -66,7 +66,7 @@ test('agenda pela lista, mostra na lista e no editor, guarda em UTC e cancela', 
   await expect(row.getByTestId('row-schedule')).toHaveText(`${d}/${m}`);
 
   // No editor do teste: botão com o próximo agendamento; editar e cancelar.
-  await row.getByRole('button', { name: `Agendado ${tag}` }).click();
+  await row.getByRole('button', { name: `Agendado ${tag}`, exact: true }).click();
   await expect(page.getByTestId('schedule-next')).toHaveText(`Inicia ${d}/${m}/${y}, 10:00`);
   await page.getByTestId('open-schedule').click();
   await modal.getByTestId('schedule-edit').click();

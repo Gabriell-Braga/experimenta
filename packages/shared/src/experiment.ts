@@ -7,7 +7,12 @@ export const KeySchema = z
   .max(100)
   .regex(/^[a-z0-9][a-z0-9-_]*$/, 'use minúsculas, números, - e _');
 /** Nome digitado pelo usuário: sem espaços nas pontas, não vazio, tamanho de título. */
-export const NameSchema = z.string().trim().min(1, 'obrigatório').max(200);
+export const NAME_MAX = 200;
+export const NameSchema = z
+  .string()
+  .trim()
+  .min(1, 'obrigatório')
+  .max(NAME_MAX, `use até ${NAME_MAX} caracteres`);
 
 export const UrlRuleSchema = z.object({
   match: z.enum(['exact', 'contains', 'regex']),

@@ -111,7 +111,7 @@ export function LineChart({
               x={pad.l - 6}
               y={y(t) + 3.5}
               textAnchor="end"
-              className="fill-gray-400 font-mono text-[10px]"
+              className="fill-gray-400 font-mono text-[11px]"
             >
               {format(t)}
             </text>
@@ -125,7 +125,7 @@ export function LineChart({
                 x={x(i)}
                 y={height - 6}
                 textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}
-                className="fill-gray-400 font-mono text-[10px]"
+                className="fill-gray-400 font-mono text-[11px]"
               >
                 {l}
               </text>
@@ -181,7 +181,7 @@ export function LineChart({
           className="pointer-events-none absolute top-1 z-10 min-w-36 rounded-md border border-gray-900/10 bg-white px-3 py-2 text-xs shadow-lg"
           style={{ left: Math.min(x(hover) + 12, width - 160) }}
         >
-          <p className="mb-1 font-mono text-[10px] text-gray-500">{labels[hover]}</p>
+          <p className="mb-1 font-mono text-[11px] text-gray-500">{labels[hover]}</p>
           {series.map((s) => (
             <p key={s.name} className="flex items-center gap-2">
               <span className="h-0.5 w-3 rounded" style={{ background: s.color }} />
@@ -194,7 +194,7 @@ export function LineChart({
       <div className="mt-2 flex items-start justify-between gap-3">
         <Legend items={series} />
         <DataTable
-          head={['', ...series.map((s) => s.name)]}
+          head={['Período', ...series.map((s) => s.name)]}
           rows={labels.map((l, i) => [l, ...series.map((s) => format(s.values[i] ?? 0))])}
         />
       </div>
@@ -250,7 +250,7 @@ export function BarList({
   onSelect?(key: string): void;
 }) {
   const max = Math.max(1, ...items.map((i) => i.value));
-  if (!items.length) return <p className="py-6 text-center text-sm text-gray-400">{empty}</p>;
+  if (!items.length) return <p className="py-6 text-center text-sm text-gray-500">{empty}</p>;
   return (
     <ul className="space-y-2.5">
       {items.map((it) => (
@@ -268,7 +268,7 @@ export function BarList({
               </span>
               <span className="tabular shrink-0 font-mono text-xs text-gray-600">
                 {format(it.value)}
-                {it.hint && <span className="ml-1.5 text-gray-400">{it.hint}</span>}
+                {it.hint && <span className="ml-1.5 text-gray-500">{it.hint}</span>}
               </span>
             </span>
             <span className="mt-1 block h-1.5 rounded-sm bg-gray-100">

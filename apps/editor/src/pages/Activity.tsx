@@ -214,9 +214,11 @@ export function sentence(a: ActivityItem): ReactNode {
             a.targetType === 'settings')
         ? ` (${role(a.detail)})`
         : '';
+  // "revogou um link de" + "o teste" = "do teste".
+  const phrase = `${verb} ${noun && `${noun} `}`.replace(/ de ([oa]s?) /, ' d$1 ');
   return (
     <>
-      {who} {verb} {noun && `${noun} `}
+      {who} {phrase}
       {what}
       {extra}
     </>

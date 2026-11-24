@@ -91,7 +91,7 @@ export function HealthPanel({ experimentId, variation, onAdopt, onHighlight }: P
                 </span>
               )}
               {h && (
-                <span className="block text-[11px] text-gray-400">
+                <span className="block text-[11px] text-gray-500">
                   último em {new Date(h.lastSeen).toLocaleString('pt-BR')}
                 </span>
               )}

@@ -694,3 +694,12 @@ Fontes: help.vwo.com (artigos 360037883434, 360020440754, 900001789546), speedcu
 ## D-110 — Sites com localização e domínio próprio da CDN (fase 22.6)
 - "Location" do pedido virou `locale` do site (pt-BR, en, es), coluna em `projects` com padrão pt-BR. O domínio não é guardado à parte: sai da URL do site (evita os dois divergirem). Por enquanto a localização é cadastro: nada no snippet depende dela.
 - Snippet servido também em `experimenta-cdn.gabrielbraga.app` (rota `custom_domain` no mesmo Worker da API). Separar o Worker ou pôr cache de borda fica para quando o tráfego pedir; a KV já é lida da borda.
+
+## D-111 — QA rodada 4: regras no ar, rascunho de flag, mapa na largura gravada (fase 23)
+- Regras quebradas (regex inválida, regra vazia, redirecionamento para a própria página) são recusadas pela API só com o teste "Em execução" (`ruleProblem`, compartilhado com o editor): rascunho pode ficar incompleto e testes antigos continuam editáveis.
+- `samePage` compara domínio e caminho sem barra final nem parâmetros, como o snippet decide se redireciona.
+- Flag `draft` é opcional no schema e fica fora do `sdk.json` (nem o campo vai). Flag publicada não volta a rascunho: para tirar do ar, desligar.
+- Texto original: o agent guarda o texto de antes dos `setText` aplicados e manda junto (`originalText`, `original`); o editor decide remover a alteração. Só texto; estilo e atributo iguais ao original continuam registrados.
+- Mapa de calor: a API devolve `vw` (mediana das larguras do movimento, por dispositivo) e o visualizador escala o site para ela. O mapa dentro do editor segue na largura do iframe.
+- Telas em `React.lazy`; `vite:preloadError` recarrega uma vez (aba aberta durante um deploy).
+- Monoespaçada só para chave, URL, seletor e código; `.label-mono` passou para a fonte da interface (o nome da classe ficou).

@@ -1,11 +1,13 @@
 import type { ElementInfo, Operation, OperationDraft } from '@abtest/shared';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { findEquivalent } from '../store';
 
 interface Props {
   info: ElementInfo;
   operations: Operation[];
   onUpsert(draft: OperationDraft, coalesceKey?: string): void;
+  /** Texto voltou ao do site: tira a alteração. */
+  onRevertText(target: ElementInfo['target'], coalesceKey?: string): void;
   onSelectSelector(selector: string): void;
 }
 
@@ -61,7 +63,7 @@ function Field({
   );
 }
 
-export function PropertiesPanel({ info, operations, onUpsert, onSelectSelector }: Props) {
+export function PropertiesPanel({ info, operations, onUpsert, onRevertText, onSelectSelector }: Props) {
   const target = info.target;
   const styleOp = findEquivalent(operations, { type: 'setStyle', target, value: {} });
   const pending = styleOp?.type === 'setStyle' ? styleOp.value : {};
@@ -74,6 +76,10 @@ export function PropertiesPanel({ info, operations, onUpsert, onSelectSelector }
     );
 
   const textOp = findEquivalent(operations, { type: 'setText', target, value: '' });
+  // Texto do site sem a variação: o agent informa quando já havia troca; sem troca, é o texto lido na seleção.
+  const seen = useRef<{ info: ElementInfo; changed: boolean } | null>(null);
+  if (seen.current?.info !== info) seen.current = { info, changed: !!textOp };
+  const original = info.originalText ?? (seen.current.changed ? undefined : info.text);
   const [newAttr, setNewAttr] = useState({ name: '', value: '' });
   const [frag, fragClass] = FRAGILITY[info.fragility];
 
@@ -138,13 +144,17 @@ export function PropertiesPanel({ info, operations, onUpsert, onSelectSelector }
         <Section title="Texto">
           {/* Aplica no site enquanto digita; a digitação vira uma entrada só no histórico. */}
           <textarea
-            value={textOp?.type === 'setText' ? textOp.value : info.text}
+            aria-label="Texto do elemento"
+            value={textOp?.type === 'setText' ? textOp.value : (original ?? info.text)}
             data-testid="prop-text"
             rows={3}
             className="rounded border border-gray-300 p-2 text-sm"
-            onChange={(e) =>
-              onUpsert({ type: 'setText', target, value: e.target.value }, `text:${target.selector}`)
-            }
+            onChange={(e) => {
+              const value = e.target.value;
+              const key = `text:${target.selector}`;
+              if (value.trim() === original?.trim() && value === value.trim()) onRevertText(target, key);
+              else onUpsert({ type: 'setText', target, value }, key);
+            }}
           />
           <details className="text-xs text-gray-500">
             <summary className="cursor-pointer font-mono text-[11px]">conteúdo dinâmico</summary>

@@ -105,7 +105,7 @@ function Module({ title, view, children }: { title: string; view: string; childr
     >
       <p className="label-mono flex justify-between">
         {title}
-        <span className="text-gray-400 group-hover:text-brand-600" aria-hidden="true">
+        <span className="text-gray-500 group-hover:text-brand-600" aria-hidden="true">
           →
         </span>
       </p>
@@ -283,13 +283,12 @@ export function DashboardPage() {
                           </span>
                           {open && x.duration.kind === 'too-long' && (
                             <span className="mt-0.5 block text-xs text-[#8a6a00]" data-testid="too-long">
-                              Mais de {WEEKS} semanas no ritmo atual: não espere concluir. Encerre ou
-                              redesenhe (efeito mínimo maior, mais tráfego ou meta mais próxima).
+                              Mais de {WEEKS} semanas restantes
                             </span>
                           )}
                         </span>
                         {x.srm && (
-                          <span className="rounded-sm bg-signal/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-signal uppercase">
+                          <span className="rounded-sm bg-signal/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-signal uppercase">
                             SRM
                           </span>
                         )}
@@ -299,6 +298,16 @@ export function DashboardPage() {
                   );
                 })}
               </ul>
+            )}
+            {/* Uma vez só, embaixo da lista (antes repetia em cada teste). */}
+            {experiments?.some((x) => x.leader?.verdict !== 'winner' && x.duration.kind === 'too-long') && (
+              <p
+                className="mt-2 border-t border-gray-900/[0.06] pt-2 text-xs text-[#8a6a00]"
+                data-testid="too-long-help"
+              >
+                Testes com mais de {WEEKS} semanas no ritmo atual: não espere concluir. Encerre ou redesenhe
+                (efeito mínimo maior, mais tráfego ou meta mais próxima).
+              </p>
             )}
           </Card>
         </div>

@@ -1,8 +1,8 @@
 # Progresso
-**Status:** Fase 21 concluída (feedback de CRO 2)
-**Fase atual:** 21
+**Status:** Fase 23 concluída (QA rodada 4)
+**Fase atual:** 23
 **Tarefa atual:** —
-**Última atualização:** 2026-10-27 18:48
+**Última atualização:** 2026-11-24 13:37
 **Próximo passo:** gravar `CLOUDFLARE_API_TOKEN` no GitHub (deploy automático); ligar "Eventos do GTM" e "user_id" nas integrações do demo se quiser vê-los) e os passos humanos de docs/CONFORMIDADE.md.
 
 ## Bloqueios / perguntas para os humanos
@@ -829,3 +829,14 @@
 
 ### 2026-11-11 19:27 — CI: teste instável de `ai.test.ts` bloqueava o deploy
 - Os dois últimos "Testes e deploy" (e6087a1, 8b63f91) falharam em `pnpm test`: "dois passos ao mesmo tempo…" estourava 30 s. O teste supunha que o primeiro pedido sempre ganha a vez do modelo; sob carga no CI o segundo ganhava e o `await` esperava um modelo que só respondia depois. Agora aceita qualquer ordem (`Promise.race`). Deploy da Fase 22 ainda não tinha saído.
+
+### 2026-11-24 13:37 — Fase 23 concluída (QA "Rodada 4 · 23/11")
+- Arquivar/Iniciar/Pausar da lista: o CORS privado não liberava PATCH (o preflight barrava em ~30 ms e o app dizia "limite da versão de testes"). Liberado; escrita sem resposta agora diz que a API não respondeu à ação, o aviso de limite fica só para consultas.
+- Validações: regex e regra vazia, URL dividida igual ao controle (criação, passo Variação e API ao ir ao ar), seletor CSS da meta, meta duplicada, nome até 200 (campo e mensagem em português), chave da flag; flag em rascunho (fora do sdk.json); categoria do consentimento obrigatória e já preenchida.
+- Gravações: `pauseAnimation: false` no rrweb (pausado, o fade do slide congelava em opacidade 0); sessões com `ab_force`/`abt_preview` marcadas QA e fora da lista por padrão; a página de `?ab_force=off` não é mais gravada.
+- Mapa de movimento: o desenho cobre a largura toda (E2E em escala 1, 1,25 e 1,5). As posições são fração da largura gravada; em tela mais larga que o visualizador o site abria mais estreito e as manchas caíam fora do lugar. O visualizador (desktop) abre o site na largura mediana gravada, reduzido. Causa inferida: não houve acesso aos dados de produção.
+- Editor: texto de volta ao original tira a alteração (painel e direto no site); Configurações em `<dialog>` (Esc, foco preso e devolvido); barra sem pulo e sem estouro de 1024 a 1920 px; tempo da IA.
+- Acessibilidade/visual: E2E percorre todas as telas do menu conferindo nome dos controles, cabeçalhos, fonte >= 11 px e título igual ao menu; link "Pular para o conteúdo"; contraste, botões 28/32 px, código com quebra de linha, coluna de ações fixa, aviso único no Painel, rótulos de seção iguais.
+- Desempenho: telas sob demanda (JS inicial 752 → 370 KB); demo, Shopify, WordPress e SDKs com o script no domínio da CDN. "35 variações da fonte Inter" não existe no CSS publicado (só Inter Tight, Fraunces e JetBrains Mono): provável extensão do navegador de quem testou.
+- Não mexido: cache de 5 min do script (D-109). Pendente de teste manual: publicar/Iniciar em produção, celular físico.
+- Testes: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm e2e` (133, com 1 nova tentativa como no CI). D-111.

@@ -169,3 +169,13 @@ test('retenção apaga gravações antigas', async () => {
   await t.repo.purgeEventsBefore(new Date(Date.now() + 1000));
   expect(await t.get<Rec[]>('/recordings')).toEqual([]);
 });
+
+test('sessão com página de teste interno (QA ou pré-visualização) vem marcada', async () => {
+  await post(
+    chunk('sQA', [{ timestamp: T0, type: 4, data: { href: 'http://localhost:5180/loja/?ab_force=hero:b' } }]),
+  );
+  await post(chunk('sOk', [{ timestamp: T0, type: 4, data: { href: 'http://localhost:5180/loja/' } }]));
+  const rows = await t.get<{ sessionId: string; qa: boolean }[]>('/recordings?days=7');
+  expect(rows.find((r) => r.sessionId === 'sQA')?.qa).toBe(true);
+  expect(rows.find((r) => r.sessionId === 'sOk')?.qa).toBe(false);
+});

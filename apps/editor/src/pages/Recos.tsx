@@ -71,7 +71,7 @@ function Preview({ w, accountId }: { w: RecoWidget; accountId: string }) {
     <div className="rounded-md border border-gray-900/10 bg-white p-3" data-testid="reco-preview">
       {!items && <Skeleton className="h-32 w-full" />}
       {items && !items.length && (
-        <p className="py-8 text-center text-sm text-gray-400">
+        <p className="py-8 text-center text-sm text-gray-500">
           Sem dados de produtos ainda: integre abq.push(['product', …]).
         </p>
       )}
@@ -290,7 +290,9 @@ export function RecosPage({ user }: { user: Me }) {
                     <th className="px-4 py-2.5 font-medium">Status</th>
                     <th className="px-4 py-2.5 text-right font-medium">Exibições</th>
                     <th className="px-4 py-2.5 text-right font-medium">CTR</th>
-                    <th className="w-28" />
+                    <th className="w-28">
+                      <span className="sr-only">Ações</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-900/[0.06]">
@@ -300,7 +302,7 @@ export function RecosPage({ user }: { user: Me }) {
                       <tr key={e.id} data-testid="reco-row">
                         <td className="px-4 py-3">
                           <span className="block font-medium text-ink">{e.name}</span>
-                          <span className="font-mono text-[11px] text-gray-400">
+                          <span className="font-mono text-[11px] text-gray-500">
                             {STRATEGIES.find((x) => x[0] === e.data.strategy)?.[1]} · {e.data.position}{' '}
                             {e.data.selector}
                           </span>
